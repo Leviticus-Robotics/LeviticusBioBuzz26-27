@@ -60,7 +60,7 @@ public class TeleOpManual {
     public static double transferTargetVelocity = 2000;
     public static double shootingTolerance = 50;//ticks per second
     public static double turretToleranceRad = Math.toRadians(5);
-    public static double turningSensitivityMultiplier = 0.6;
+    public static double turningSensitivityMultiplier = 1.0;
 
     public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, Alliance alliance, HiveTargetSide startSide) {
 
@@ -187,14 +187,14 @@ public class TeleOpManual {
                     });
 
                     //send  pose to shooter state machine
-                    voltageMonitor.addHandler(EventManager.forwardTo(
-                            shooter,
-                            shooter::updateVoltage
-                    ));
-                    voltageMonitor.addHandler(EventManager.forwardTo(
-                            transfer,
-                            transfer::updateVoltage
-                    ));
+//                    voltageMonitor.addHandler(EventManager.forwardTo(
+//                            shooter,
+//                            shooter::updateVoltage
+//                    ));
+//                    voltageMonitor.addHandler(EventManager.forwardTo(
+//                            transfer,
+//                            transfer::updateVoltage
+//                    ));
                     EventManager.Handler<SensorEvent> changeLeds= evt -> {
                         ballCounter.updateCount();
                         int numBalls = ballCounter.totalBalls();
@@ -396,7 +396,7 @@ public class TeleOpManual {
 
                     //reset turret start fiber, init turret mechnaism
                     expression((scope, _self) -> {
-                        scope.runExec(() -> turret.setServos(Turret.SERVO_CENTER_POSITION, false));
+                        scope.runExec(() -> turret.setServos(Turret.SERVO_CENTER_POSITION + Turret.TURRET_OFFSET_SERVO_DELTA, false));
                         scope.run(waitFor.bind(seconds(2)));
                         scope.runExec(() -> turretEncoder.zeroIncremental());
                         scope.runExec(() -> turretEncoder.resetFromAbsolute());
@@ -460,17 +460,17 @@ public class TeleOpManual {
                                    ifThen(
                                             ()-> assistedShootingSettings.waiting
                                                 && !assistedShootingSettings.feeding
-                                                && shooter.isAtShootingTargetVelocity(shootingTolerance)
-                                                && turret.isAtAngle(turretToleranceRad)
-                                                && shooter.isValidShootPosition(hiveSideHelper.getSide()),
+                                                && shooter.isAtShootingTargetVelocity(shootingTolerance),
+//                                                && turret.isAtAngle(turretToleranceRad),
+//                                                && shooter.isValidShootPosition(hiveSideHelper.getSide()),
                                             exec(()->{
                                                 assistedShootingSettings.feeding = true;
                                                transferGate.setOpen();
                                                intake.fixedPower(1);
                                                transfer.fixedPower(1);
                                             }
-                                   ),
-                                   waitFor.bind(seconds(0.10))
+                                   )
+//                                   waitFor.bind(seconds(0.10))
                            )
                    )).spawnable().spawnLink();
 
@@ -507,6 +507,8 @@ public class TeleOpManual {
                                     exec(()-> averageFiberTimeTelemetry.setValue(ctx.scheduler().getAverageFiberDurationSeconds())),
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter vel", shooter.getVelocity())),
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().addData("transfer vel", transfer.getVelocity())),
+                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter set power", shooter.getShootingTargetVelocity())),
+
 //                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("Atan aim angle(deg)", Shooter.angle1Rad)),
 //                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("DeltaY", Shooter.deltaY)),
 //                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("DeltaX", Shooter.deltaX)),

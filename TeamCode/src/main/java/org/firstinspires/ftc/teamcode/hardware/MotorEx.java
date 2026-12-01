@@ -19,10 +19,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 public class MotorEx extends Motor {
     public static double REFERENCE_VOLTAGE = 12.5;
     public DcMotorEx motorEx;
-    private double cachingTolerance = 0.01;
+    private double cachingTolerance = 0.005;
 
     public double recentOutput;
-    private static final long CACHE_DURATION_NANOS = 20_000_000L;
+    private static final long CACHE_DURATION_NANOS = 30_000_000L;
     private long nextNanos = System.nanoTime();
     /**
      * Constructs the instance motor for the wrapper
