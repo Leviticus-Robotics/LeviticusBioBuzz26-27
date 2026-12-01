@@ -75,8 +75,8 @@ public class Constants {
         }
     );
     //swaped
-    public static double vx = 84.5;//2.3;
-    public static double vy = 86.675; // 6
+    public static double vx = 84.5;
+    public static double vy = 86.675;
     public static OctoQuadConfig localizerConfig = new OctoQuadConfig(c -> {
         c.name.set(ConfigNames.octoquad);
         c.xPodPort.set(0);
@@ -89,7 +89,7 @@ public class Constants {
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.MM);
         c.i2cRecoveryMode.set(OctoQuad.I2cRecoveryMode.MODE_1_PERIPH_RST_ON_FRAME_ERR);
-        c.headingScalar.set(1.02750014857118422);//1.0284592570209024
+        c.headingScalar.set(1.011638897666999);//1.0284592570209024
         c.localizerVelocityIntervalMS.set(35);
     });
 

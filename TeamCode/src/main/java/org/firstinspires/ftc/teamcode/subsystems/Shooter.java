@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static org.firstinspires.ftc.teamcode.constants.Constants.GAME_FIELD_LENGTH_INCH;
+
 import androidx.annotation.NonNull;
 
 import com.acmerobotics.dashboard.config.Config;
@@ -17,11 +19,13 @@ import com.seattlesolvers.solverslib.util.MathUtils;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
+import org.firstinspires.ftc.teamcode.constants.Constants;
 import org.firstinspires.ftc.teamcode.hardware.MotorEx;
 import org.firstinspires.ftc.teamcode.constants.ConfigNames;
 import org.firstinspires.ftc.teamcode.util.Angle;
 import org.firstinspires.ftc.teamcode.util.MathFunctions;
 import dev.frozenmilk.dairy.mercurial.ftc.Context;
+import dev.frozenmilk.dairy.mercurial.ftc.GamepadD;
 import dev.frozenmilk.dairy.mercurial.processes.Channel;
 import dev.frozenmilk.dairy.mercurial.processes.SwitchedStateMachine;
 
@@ -39,7 +43,7 @@ public class Shooter extends SwitchedStateMachine {
     public MotorEx shooterRight; // motor wire is right
     ServoEx hoodServo;
     Channel<MotionState> motionStates = linkedSingleChannel();
-    public static double[] pidCoefficients = new double[] {0.0006, 0.0, 0.0};
+    public static double[] pidCoefficients = new double[] {0.003, 0.0, 0.0};
     public static double[] feedforwardCoefficients = new double[]{0.0325, 0.00037090, 0};
     public static boolean usePIDCoefficients = true;
     public static boolean useFeedforwardCoefficients = true;
@@ -49,12 +53,15 @@ public class Shooter extends SwitchedStateMachine {
 
 //    public static boolean DIRECTION_REVERSE = false;
     public static Pose OFFSET_1;
-    public static Pose AIM_BLUE_LEFT = new Pose(84, 53);
-    public static Pose AIM_BLUE_RIGHT = new Pose(84, 141.5-53);
-    public static Pose AIM_RED_LEFT_1= new Pose(56 - 3, 141.5-53);
-    public static Pose AIM_RED_LEFT_2 = new Pose( 56 + 3, 141.5-53);
-    public static Pose AIM_RED_RIGHT_1 = new Pose( 56 - 3, 53);
-    public static Pose AIM_RED_RIGHT_2 = new Pose(56 + 3, 53);
+    public static double INTERVAL = 3;//inch
+    public static Pose AIM_BLUE_LEFT_1= new Pose(GAME_FIELD_LENGTH_INCH - 56 - INTERVAL, 53);
+    public static Pose AIM_BLUE_LEFT_2 = new Pose(GAME_FIELD_LENGTH_INCH - 56 + INTERVAL, 53);
+    public static Pose AIM_BLUE_RIGHT_1 = new Pose(GAME_FIELD_LENGTH_INCH - 56 - INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
+    public static Pose AIM_BLUE_RIGHT_2 =  new Pose(GAME_FIELD_LENGTH_INCH - 56 + INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
+    public static Pose AIM_RED_LEFT_1= new Pose(56 - INTERVAL, GAME_FIELD_LENGTH_INCH-53);
+    public static Pose AIM_RED_LEFT_2 = new Pose( 56 + INTERVAL, GAME_FIELD_LENGTH_INCH -53);
+    public static Pose AIM_RED_RIGHT_1 = new Pose( 56 - INTERVAL, 53);
+    public static Pose AIM_RED_RIGHT_2 = new Pose(56 + INTERVAL, 53);
     public double currentVoltage;
     private double currentTargetVelocity;//velocity that is currently being sent to the motors
     private double shootingTargetVelocity;//desired velocity for shooting (not default velocity)
@@ -122,7 +129,7 @@ public class Shooter extends SwitchedStateMachine {
         public InterpLUT distToKCorrection;
         public InterpLUT distToHoodPos;
         public static double[] distances =           new double[]{20,   30,   40,   50,   60,   70,  80};
-        public static double[] velocities =          new double[]{1380, 1400, 1420, 1440, 1480, 1520, 1540};
+        public static double[] velocities =          new double[]{1400, 1420, 1450, 1470, 1500, 1540, 1600};
         public static double[] velCorrectionFactor = new double[]{0.4, 0.5, 0.6,  0.54, 0.85, 0.9,  0.96}; // take time in the air and then subtract a bit
         public static double[] hoodPositions =       new double[]{0.5, 0.5,  0.5,  0.5,  0.5, 0.5,  0.5};
         public static int iterations = 10;
@@ -422,7 +429,7 @@ public class Shooter extends SwitchedStateMachine {
 
     public Pose getPose1(Alliance alliance, HiveTargetSide side){
         if(alliance == Alliance.BLUE){
-            return side == HiveTargetSide.Right ? AIM_BLUE_RIGHT : AIM_BLUE_LEFT;
+            return side == HiveTargetSide.Right ? AIM_BLUE_RIGHT_1 : AIM_BLUE_LEFT_1;
         } else{
             return side == HiveTargetSide.Right ? AIM_RED_RIGHT_1 : AIM_RED_LEFT_1;
         }
@@ -430,7 +437,7 @@ public class Shooter extends SwitchedStateMachine {
 
     public Pose getPose2(Alliance alliance, HiveTargetSide side){
         if(alliance == Alliance.BLUE){
-            return side == HiveTargetSide.Right ? AIM_BLUE_RIGHT : AIM_BLUE_LEFT;
+            return side == HiveTargetSide.Right ? AIM_BLUE_RIGHT_2 : AIM_BLUE_LEFT_2;
         } else{
             return side == HiveTargetSide.Right ? AIM_RED_RIGHT_2 : AIM_RED_LEFT_2;
         }

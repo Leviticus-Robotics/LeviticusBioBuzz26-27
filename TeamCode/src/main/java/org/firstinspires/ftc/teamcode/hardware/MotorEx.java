@@ -22,7 +22,7 @@ public class MotorEx extends Motor {
     private double cachingTolerance = 0.01;
 
     public double recentOutput;
-    private static final long CACHE_DURATION_NANOS = 40_000_000L;
+    private static final long CACHE_DURATION_NANOS = 20_000_000L;
     private long nextNanos = System.nanoTime();
     /**
      * Constructs the instance motor for the wrapper

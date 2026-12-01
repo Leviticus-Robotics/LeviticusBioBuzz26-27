@@ -467,29 +467,29 @@ public class TeleOpManual {
                                                 assistedShootingSettings.feeding = true;
                                                transferGate.setOpen();
                                                intake.fixedPower(1);
-                                               transfer.fixedVelocity(transferTargetVelocity);
+                                               transfer.fixedPower(1);
                                             }
                                    ),
                                    waitFor.bind(seconds(0.10))
                            )
                    )).spawnable().spawnLink();
 
-                   //handles the anual shooting
+                   //handles the manual shooting
                     loop(
                             //handles the shooter default velocity to turn off default if more than 1 ball, doing assisted shooting, or open gate
                             ifThen(
                                     ()-> manualShootingSettings.waiting && !manualShootingSettings.feeding,
-                                    sequence(
-                                            waitFor.bind(seconds(0.2)),
-                                            ifThen(
-                                                    () -> manualShootingSettings.waiting,
+//                                    sequence(
+//                                            waitFor.bind(seconds(0.2)),
+//                                            ifThen(
+//                                                    () -> manualShootingSettings.waiting,
                                                     exec(()-> {
                                                         manualShootingSettings.feeding = true;
-                                                        transfer.fixedVelocity(transferTargetVelocity);
+                                                        transfer.fixedPower(1);
                                                         intake.fixedPower(1);
                                                     })
-                                            )
-                                    )
+//                                            )
+//                                    )
                             )
                     ).spawnable().spawnLink();
 
@@ -511,8 +511,8 @@ public class TeleOpManual {
 //                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("DeltaY", Shooter.deltaY)),
 //                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("DeltaX", Shooter.deltaX)),
 //                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("turret rel(deg)", turret.targetTurretAngle.toDegrees())),
-                                    exec(() -> FtcDashboard.getInstance().getTelemetry().update()),
-                                    waitFor.bind(seconds(0.20))
+                                    exec(() -> FtcDashboard.getInstance().getTelemetry().update())
+//                                    waitFor.bind(seconds(0.20))
                             )
 
                     ).spawnable().spawnLink();

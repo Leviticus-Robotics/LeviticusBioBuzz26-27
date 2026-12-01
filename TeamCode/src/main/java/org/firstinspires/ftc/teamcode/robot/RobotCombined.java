@@ -8,6 +8,7 @@ import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.waitFor
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.waitUntil;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.game.Alliance;
@@ -40,6 +41,7 @@ import dev.frozenmilk.dairy.mercurial.processes.Fiber;
  */
 
 @Config
+@Disabled
 public class RobotCombined {
     MercurialLocalizer localizer;
     Drivetrain drivetrain;
