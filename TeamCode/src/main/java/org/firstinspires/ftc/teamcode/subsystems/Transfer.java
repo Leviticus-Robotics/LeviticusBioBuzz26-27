@@ -2,12 +2,15 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.util.ElapsedTime;
+import com.seattlesolvers.solverslib.hardware.motors.Motor;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.constants.ConfigNames;
 import org.firstinspires.ftc.teamcode.hardware.MotorEx;
 
 import dev.frozenmilk.dairy.mercurial.ftc.Context;
-import dev.frozenmilk.dairy.mercurial.processes.Channel;
 
 /** Transfer
  * Extends from motor subsystem
@@ -15,22 +18,34 @@ import dev.frozenmilk.dairy.mercurial.processes.Channel;
  */
 @Config
 public class Transfer extends MotorSubsystem {
-    public static double[] pidCoefficients = new double[] {1.0, 0.0, 0.0};
+    public static double[] pidCoefficients = new double[] {0.001, 0.0, 0.0};
     public static double[] feedforwardCoefficients = new double[]{0, 0, 0};
-    public static boolean usePIDCoefficients = false;
-    public static boolean useFeedforwardCoefficients = false;
-    public static boolean voltageCompesnation = false;
+    public static boolean usePIDCoefficients = true;
+    public static boolean useFeedforwardCoefficients = true;
+    public static boolean voltageCompesnation = true;
 
     boolean breaker1Detection = false;
     boolean breaker2Detection = false;
-    boolean prevTransferDetected = false;
+
+    public static double POST_DETECTION_WAIT_MS = 100;//wait X ms in runTillTransferDetect() modes
+    private final ElapsedTime detectionTimer = new ElapsedTime();
+    boolean detectionDelayStated = false;
+    private Telemetry.Line startLine;
+    private Telemetry.Item extraStateTelemetry;
+    private Telemetry.Item transferPowerTelemetry;
+    private Telemetry.Line endBreakLine;
 
 
     public Transfer(Context ctx){
-        stateTelemetry = ctx.telemetry().addData("Transfer/State", "unknown");
+        startLine = ctx.telemetry().addLine("Transfer");
+        modeTelemtry = ctx.telemetry().addData("State", "unknown");
+        extraStateTelemetry = ctx.telemetry().addData("Extra info", "unknown");
+        transferPowerTelemetry = ctx.telemetry().addData("Transfer Power", "unknown");
+        currentTelemetry =  ctx.telemetry().addData("Current(Amps)", "unknown");
+        endBreakLine = ctx.telemetry().addLine("-----------------------");
         motor = new MotorEx(ctx.hardwareMap(), ConfigNames.transfer);
         motor.motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        motor.setInverted(true);
+        motor.setInverted(false);
         if(usePIDCoefficients){
             motor.setVeloCoefficients(pidCoefficients[0], pidCoefficients[1], pidCoefficients[2]);
         }
@@ -40,7 +55,7 @@ public class Transfer extends MotorSubsystem {
         offMode = entranceMode(from ->{
             motor.setRunMode(MotorEx.RunMode.RawPower);
             motor.set(0);
-            stateTelemetry.setValue("Off");
+            modeTelemtry.setValue("Off");
         });
 
     }
@@ -63,55 +78,50 @@ public class Transfer extends MotorSubsystem {
         return breaker1Detection && breaker2Detection;
     }
 
+    private boolean detectFirstBall(){
+        return breaker1Detection;
+    }
+
 
     //run target velocity on till detect two balls, then turn off transfer
-    public Mode runVelTillDetectionMode(double targetVelocity){
-        return mode(self -> {
-            stateTelemetry.setValue("Fixed Velocity till Detect (" + targetVelocity + ")");
-            motor.setRunMode(MotorEx.RunMode.VelocityControl);
-            motor.set(targetVelocity, currentVoltage > 0 && useVoltageCompensation() ? currentVoltage : MotorEx.REFERENCE_VOLTAGE);
-            //keep it simple for now assuming breakers working
-            boolean currDetected = detectTwoBalls();
-
-            if(currDetected){
-                motor.set(0);
-                stateTelemetry.setValue("Transfer Balls Detected");
-            } else{
-                motor.set(targetVelocity);
-                stateTelemetry.setValue("Transfer on");
+    public Mode runTillDetectionMode(double target, boolean velocityRun){
+        return entranceMode(self -> {
+                detectionDelayStated = false;
+                if (velocityRun) {
+                    motor.setRunMode(Motor.RunMode.VelocityControl);
+                } else {
+                    motor.setRunMode(MotorEx.RunMode.RawPower);
+                }
+                updateCurrent();
+            },
+            self -> {
+                updateCurrent();
+                //keep it simple for now assuming breakers working
+                if(shouldTransferContinue()){
+                    if(velocityRun) {
+                        double voltage = currentVoltage > 0 && useVoltageCompensation() ? currentVoltage : MotorEx.REFERENCE_VOLTAGE;
+                        motor.set(target, voltage);
+                    } else{
+                        motor.set(target);
+                    }
+                    extraStateTelemetry.setValue(detectionDelayStated ? "Detected. Finishing Transfer" : "Transfer on");
+                }
+                else {
+                    motor.set(0);
+                    extraStateTelemetry.setValue("Transfer Wait");
+                }
+                transferPowerTelemetry.setValue(motor.get());
+                return self;
             }
-            prevTransferDetected = currDetected;
-
-            return self;
-        });
+        );
     }
 
-    public Mode runPowerTillDetectionMode(double power){
-        return mode(self -> {
-            stateTelemetry.setValue("Fixed Power till Detect (" + power + ")");
-            motor.setRunMode(MotorEx.RunMode.RawPower);
-            motor.set(power);
-            //keep it simple for now assuming breakers working
-            boolean currDetected = detectTwoBalls();
 
-            if(currDetected){
-                motor.set(0);
-                stateTelemetry.setValue("Transfer Balls Detected");
-            } else{
-                motor.set(power);
-                stateTelemetry.setValue("Transfer on");
-            }
-
-            prevTransferDetected = currDetected;
-
-            return self;
-        });
-    }
     public void runPowerTillDetection(double power){
-        switchTo(runPowerTillDetectionMode(power));
+        switchTo(runTillDetectionMode(power, false));
     }
     public void runVelocityTillDetection(double velocity){
-        switchTo(runVelTillDetectionMode(velocity));
+        switchTo(runTillDetectionMode(velocity, true));
     }
 
     @Override
@@ -119,8 +129,22 @@ public class Transfer extends MotorSubsystem {
         return voltageCompesnation;
     }
 
+    public MotorEx getMotor(){
+        return motor;
+    }
+
+    public void updateCurrent(){
+        currentTelemetry.setValue(motor.getCurrent(CurrentUnit.AMPS));
+    }
 
 
+    private boolean shouldTransferContinue(){
+        if(!detectionDelayStated && detectTwoBalls()){
+            detectionDelayStated = true;
+            detectionTimer.reset();
+        }//wait X seconds after first ball detection before turning off transfer motors
+        return !detectionDelayStated || detectionTimer.milliseconds() < POST_DETECTION_WAIT_MS;
+    }
 
 
 }

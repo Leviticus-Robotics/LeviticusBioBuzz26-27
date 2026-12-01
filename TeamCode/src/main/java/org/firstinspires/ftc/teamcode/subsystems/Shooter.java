@@ -9,14 +9,13 @@ import com.pedropathing.math.Vector;
 import com.pedropathing.math.Vector2D;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
-import com.seattlesolvers.solverslib.hardware.motors.MotorGroup;
 import com.seattlesolvers.solverslib.hardware.servos.ServoEx;
 import com.seattlesolvers.solverslib.util.InterpLUT;
 import com.seattlesolvers.solverslib.util.MathUtils;
 
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.hardware.MotorEx;
 import org.firstinspires.ftc.teamcode.constants.ConfigNames;
@@ -26,7 +25,6 @@ import dev.frozenmilk.dairy.mercurial.ftc.Context;
 import dev.frozenmilk.dairy.mercurial.processes.Channel;
 import dev.frozenmilk.dairy.mercurial.processes.SwitchedStateMachine;
 
-import org.firstinspires.ftc.teamcode.game.ALLIANCE;
 
 
 /** Shooter
@@ -37,29 +35,34 @@ import org.firstinspires.ftc.teamcode.game.ALLIANCE;
 @Config
 //Single Shooter Motor: LUT Mode, SOTM, Regular Velocity, Regular Power
 public class Shooter extends SwitchedStateMachine {
-    MotorGroup motorGroup;
-    public MotorEx shooterLeft; // motor wire is left
+    public MotorEx shooterLeft; // has the encoder
     public MotorEx shooterRight; // motor wire is right
     ServoEx hoodServo;
     Channel<MotionState> motionStates = linkedSingleChannel();
-    public static double[] pidCoefficients = new double[] {0.003, 0.0, 0.0};
-    public static double[] feedforwardCoefficients = new double[]{0.0291871, 0.000355203, 0};
+    public static double[] pidCoefficients = new double[] {0.0006, 0.0, 0.0};
+    public static double[] feedforwardCoefficients = new double[]{0.0325, 0.00037090, 0};
     public static boolean usePIDCoefficients = true;
     public static boolean useFeedforwardCoefficients = true;
     public static boolean HOOD_SERVO_INVERTED = false;
     public static double HOOD_DEFAULT = 0.5;
+    public double distanceFromGoal;
 
 //    public static boolean DIRECTION_REVERSE = false;
-
-    public static Pose AIM_BLUE_CLOSE = new Pose(61, 55);
-    public static Pose AIM_BLUE_FAR = new Pose(61, 67);
-    public static Pose AIM_RED_CLOSE = new Pose(141.5 - 61, 55);
-    public static Pose AIM_RED_FAR = new Pose(141.5 - 61, 67);
+    public static Pose OFFSET_1;
+    public static Pose AIM_BLUE_LEFT = new Pose(84, 53);
+    public static Pose AIM_BLUE_RIGHT = new Pose(84, 141.5-53);
+    public static Pose AIM_RED_LEFT_1= new Pose(56 - 3, 141.5-53);
+    public static Pose AIM_RED_LEFT_2 = new Pose( 56 + 3, 141.5-53);
+    public static Pose AIM_RED_RIGHT_1 = new Pose( 56 - 3, 53);
+    public static Pose AIM_RED_RIGHT_2 = new Pose(56 + 3, 53);
     public double currentVoltage;
     private double currentTargetVelocity;//velocity that is currently being sent to the motors
     private double shootingTargetVelocity;//desired velocity for shooting (not default velocity)
-    boolean useDefaultVelocity = true; //set it to true initally
+    boolean useDefaultVelocity = false; //set it to true initally
+    private Telemetry.Line startLine;
     private Telemetry.Item stateTelemetry;
+    private Telemetry.Item fiberDuration;
+    private Telemetry.Line endBreakLine;
     Mode off;
     AimCalculator aimCalculator;
     public static double DEFAULT_TOLERANCE = 50;
@@ -68,35 +71,47 @@ public class Shooter extends SwitchedStateMachine {
     //Express Constants in terms of lines (array of 4): (m1, b1, m2, b2)
     //This is for close side, far side is just the opposite but uses the same constants
     public static double[] WITHIN_SHOOTING_RANGE = new double[]{1, 10, -1, 154};
-    public static double DEFAULT_VELOCITY = 500; // ticks/sec -> this is the velocity the shooter will go to when we don't need to shoot
+    public static double DEFAULT_VELOCITY = 800; // ticks/sec -> this is the velocity the shooter will go to when we don't need to shoot
+    public static double angle1Rad;
+    public static double deltaY;
+    public static double deltaX;
+
     public Shooter(Context ctx){
-        stateTelemetry = ctx.telemetry().addData("Shooter/State", "unknown");
+        startLine = ctx.telemetry().addLine("Shooter");
+        stateTelemetry = ctx.telemetry().addData("State", "unknown");
+        fiberDuration = ctx.telemetry().addData("Fiber Duration(s)", "unknown");
+        endBreakLine = ctx.telemetry().addLine("-----------------------");
         aimCalculator = new AimCalculator();
 
         shooterLeft = new MotorEx(ctx.hardwareMap(), ConfigNames.shooterLeft);
         shooterRight = new MotorEx(ctx.hardwareMap(), ConfigNames.shooterRight);
         shooterLeft.motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooterRight.motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        shooterRight.setInverted(true);//need to invert one of them first
+        shooterRight.setInverted(false);//need to invert one of them first
+        shooterLeft.setInverted(true);
         hoodServo = new ServoEx(ctx.hardwareMap(), ConfigNames.hoodServo);
         hoodServo.setInverted(HOOD_SERVO_INVERTED);
 
-        motorGroup = new MotorGroup(shooterLeft, shooterRight);
-        motorGroup.setRunMode(Motor.RunMode.VelocityControl);
 
         if(usePIDCoefficients){
-            motorGroup.setVeloCoefficients(pidCoefficients[0], pidCoefficients[1], pidCoefficients[2]);
+            shooterLeft.setVeloCoefficients(pidCoefficients[0], pidCoefficients[1], pidCoefficients[2]);
         }
         if(useFeedforwardCoefficients){
-            motorGroup.setFeedforwardCoefficients(feedforwardCoefficients[0], feedforwardCoefficients[1], feedforwardCoefficients[2]);
+            shooterLeft.setFeedforwardCoefficients(feedforwardCoefficients[0], feedforwardCoefficients[1], feedforwardCoefficients[2]);
         }
 
+        //only left needs encoder, right sets to the same ouptut
 
-        off = entranceMode(from -> {
-            motorGroup.setRunMode(Motor.RunMode.RawPower);
-            motorGroup.set(0);
-            setHood(HOOD_DEFAULT);
+        off = mode(self -> {
+//            setHood(HOOD_DEFAULT);
+            shooterLeft.setRunMode(Motor.RunMode.RawPower);
+            shooterRight.setRunMode(Motor.RunMode.RawPower);
+
+            shooterLeft.set(0);
+            shooterRight.set(0);
+
             stateTelemetry.setValue("off");
+            return self;
         });
     }
 
@@ -107,11 +122,11 @@ public class Shooter extends SwitchedStateMachine {
         public InterpLUT distToKCorrection;
         public InterpLUT distToHoodPos;
         public static double[] distances =           new double[]{20,   30,   40,   50,   60,   70,  80};
-        public static double[] velocities =          new double[]{700, 900, 1000, 1050, 1100, 1200, 1250};
+        public static double[] velocities =          new double[]{1380, 1400, 1420, 1440, 1480, 1520, 1540};
         public static double[] velCorrectionFactor = new double[]{0.4, 0.5, 0.6,  0.54, 0.85, 0.9,  0.96}; // take time in the air and then subtract a bit
-        public static double[] hoodPositions =       new double[]{0.2, 0.3,  0.4,  0.6,  0.65, 0.7,  0.8};
+        public static double[] hoodPositions =       new double[]{0.5, 0.5,  0.5,  0.5,  0.5, 0.5,  0.5};
         public static int iterations = 10;
-        public static double robotHeadingAimCorrectionFactor = -0;
+        public static double robotHeadingAimCorrectionFactor = 0;
         public AimCalculator() {
             distToVel = new InterpLUT();
             distToKCorrection = new InterpLUT();
@@ -143,8 +158,7 @@ public class Shooter extends SwitchedStateMachine {
         public double[] targetPowersHeading(Pose pose, Vector velocity, Pose targetPose) {
             Vector2D gap = targetPose.minus(pose).toVector2D();
             Vector2D dirParallel = gap.normalized();
-            Vector2D dirPerp = Vector2D.cartesian(dirParallel.x(), dirParallel.y());
-            dirPerp.rotate(-Math.PI / 2);
+            Vector2D dirPerp = dirParallel.rotate(-Math.PI / 2);
             double velParallel = velocity.dot(dirParallel.toVector()); // component parallel to line from robot to target pose
             double velPerp = velocity.dot(dirPerp.toVector()); // left is negative, right is positive
 
@@ -172,73 +186,91 @@ public class Shooter extends SwitchedStateMachine {
 
             return new double[]{
                     distToVel.get(targetDist),
-                    MathFunctions.normalizeAngle(targetPose.minus(pose).heading() + headingCorrection),
+                    getShootHeadingTurret(pose, targetPose, new Pose(0, 0, 0)),
                     distToHoodPos.get(targetDist)
             };
-        }
-
-        public double getTargetHeading(Pose pose, Pose targetPose){
-            return MathFunctions.normalizeAngle(targetPose.minus(pose).heading());
         }
 
     }
 
     public Mode lutSOTMMode(
-            ALLIANCE alliance,
-            HiveTargetSide side,
-            Channel<Shooter.VelocityStatus> resultChannel,
-            double tolerance
+            Alliance alliance,
+            HiveTargetSide side
         ){
-        boolean[] notified = new boolean[1];
-        return egressMode(self -> {//used so that if it switches mode, it performs second block logic
+        return entranceMode(
+                self -> {
+                    shooterLeft.setRunMode(Motor.RunMode.VelocityControl);
+                    shooterRight.setRunMode(Motor.RunMode.RawPower);
                     stateTelemetry.setValue("LUT SOTM (" + alliance + " " + side);
-                    motorGroup.setRunMode(MotorEx.RunMode.VelocityControl);
+                    updateTelemetryAll();
+                },
+                self -> {//used so that if it switches mode, it performs second block logic
+                    updateTelemetryAll();
                     MotionState motionState = motionStates.query();//query to keep for now
                     if(motionState != null) {
                         Pose robotPose = motionState.pose();
-                        Pose targetShootPose = getPose(alliance, side);
+                        Pose targetShootPose = getPose1(alliance, side);
 
-                        double[] solution = aimCalculator.targetPowersHeading(robotPose, motionState.velocity().toVector(), targetShootPose);
-                        double targetVelocity = solution[0];
+                            double[] solution = aimCalculator.targetPowersHeading(robotPose, motionState.velocity().toVector(), targetShootPose);
+                            double targetVelocity = solution[0];
 
-                        //pass in current voltage as long as value is valid
-                        shootingTargetVelocity = targetVelocity; // need to update
-                        currentTargetVelocity = useDefaultVelocity ? DEFAULT_VELOCITY : targetVelocity;
+                            //pass in current voltage as long as value is valid
+                            shootingTargetVelocity = targetVelocity; // need to update
+                            currentTargetVelocity = useDefaultVelocity ? DEFAULT_VELOCITY : targetVelocity;
 
-                        if(targetHeadingChannel != null) {
-                            targetHeadingChannel.send(Angle.fromRadians(solution[1]));//send target heading over through channel
-                        }
-                        setShooter(currentTargetVelocity);
-                        setHood(solution[2]); //set hood servo position
-
-                        if (resultChannel != null && !notified[0]) {//only returns to channel if not targeting default velocity
-                            if (isAtVelocity(shootingTargetVelocity, tolerance)) {
-                                notified[0] = true;
-                                resultChannel.sendIfEmpty(VelocityStatus.AT_TARGET);
+                            if(targetHeadingChannel != null) {
+                                targetHeadingChannel.send(Angle.fromRadians(solution[1]));//send target heading over through channel
                             }
+                            setShooter(currentTargetVelocity);
+//                            setHood(solution[2]); //set hood servo position
+
                         }
-                    }
-                    return self;
-                },
-                self -> {
-                    if(resultChannel != null){
-                        resultChannel.sendIfEmpty(VelocityStatus.CANCELLED);
-                    }
+                        return self;
                 }
         );
     }
-    public Mode lutSOTMMode(ALLIANCE alliance, HiveTargetSide side, double tolerance){
-        return lutSOTMMode(alliance, side, null, tolerance);
-    }
 
-    public Mode lutSOTMMode(ALLIANCE alliance, HiveTargetSide side){
-        return lutSOTMMode(alliance, side, null, DEFAULT_TOLERANCE);
+    //rad
+    public static double getTargetAngle(Pose position, Pose target) {
+        deltaY = target.y() - position.y();
+        deltaX = target.x() - position.x();
+//        double heading = Math.atan2(deltaY, deltaX);
+//        return MathFunctions.normAngle0To2PI(heading);
+        return Math.atan2(deltaY, deltaX);
     }
+    //rad
 
-    public void lutSOTM(ALLIANCE alliance, HiveTargetSide side, double tolerance){
-        switchTo(lutSOTMMode(alliance, side, tolerance));
+    public static double getShootHeadingTurret(Pose robotPose, Pose targetPose1, Pose targetPose2) {
+        //control point angles (-pi to pi)
+        double angle1 = Math.atan2(
+                targetPose1.y() - robotPose.y(),
+                targetPose1.x() - robotPose.x()
+        );
+
+        double angle2 = Math.atan2(
+                targetPose2.y() - robotPose.y(),
+                targetPose2.x() - robotPose.x()
+        );
+
+        //Convert to Pedro's field-heading convention
+        angle1 = MathFunctions.normAngle0To2PI(angle1);
+        angle2 = MathFunctions.normAngle0To2PI(angle2);
+
+        double angleDifference =
+                MathFunctions.normalizeAngle(angle2 - angle1);
+
+        double averagedFieldBearing =
+                MathFunctions.normAngle0To2PI(
+                        angle1 + angleDifference / 2.0
+                );
+
+        //robotpose heading also in 0 to 2pi, -> convert delta theta to -PI to PI, thats the turret
+        double deltaTheta = MathFunctions.normalizeAngle(averagedFieldBearing - robotPose.heading());
+
+        //this final angle is intake-relative turret angle (what angle should the turret go to, assuming 0 is same dir as intake for the turret)
+        return MathFunctions.normalizeAngle(deltaTheta + deltaTheta * AimCalculator.robotHeadingAimCorrectionFactor);
     }
-    public void lutSOTM(ALLIANCE alliance, HiveTargetSide side){
+    public void lutSOTM(Alliance alliance, HiveTargetSide side){
         switchTo(lutSOTMMode(alliance, side));
     }
     public void setHood(double pos){
@@ -247,65 +279,49 @@ public class Shooter extends SwitchedStateMachine {
 
     //two channels used: one for the target heading(to go to turret or save) & one for velocity status
     public Mode lutStaticMode(
-              ALLIANCE alliance,
-              HiveTargetSide side,
-              Channel<Shooter.VelocityStatus> resultChannel,
-              double tolerance
+              Alliance alliance,
+              HiveTargetSide side
         ){
-        boolean[] notified = new boolean[1];
-        return egressMode(self -> {//used so that if it switches mode, it performs second block logic
-                stateTelemetry.setValue("LUT Static (" + alliance + " " + side);
-                motorGroup.setRunMode(MotorEx.RunMode.VelocityControl);
-                MotionState motionState = motionStates.query();//query for now
-                if(motionState != null) {
-                    Pose robotPose = motionState.pose();
-                    Pose targetShootPose = getPose(alliance, side);
+        return entranceMode(
+                self -> {
+                    shooterLeft.setRunMode(Motor.RunMode.VelocityControl);
+                    shooterRight.setRunMode(Motor.RunMode.RawPower);
+                    stateTelemetry.setValue("LUT Static (" + alliance + " " + side);
+                    updateTelemetryAll();
+                },
+                self -> {
+                    updateTelemetryAll();
+                    MotionState motionState = motionStates.query();
+                    if(motionState != null) {
+                        Pose robotPose = motionState.pose();
+                        Pose control1 = getPose1(alliance, side);
+                        Pose control2 = getPose2(alliance, side);
 
-                    double distance = MathUtils.clamp(
-                            robotPose.distance(targetShootPose),
-                            AimCalculator.distances[0],
-                            AimCalculator.distances[AimCalculator.distances.length - 1]
-                    );
+                        distanceFromGoal = MathUtils.clamp(
+                                (robotPose.distance(control1) + robotPose.distance(control2)) / 2.0,
+                                AimCalculator.distances[0],
+                                AimCalculator.distances[AimCalculator.distances.length - 1]
+                        );
 
-                    double targetVelocity = aimCalculator.distToVel.get(distance);
-                    shootingTargetVelocity = targetVelocity; // need to update
-                    currentTargetVelocity = useDefaultVelocity ? DEFAULT_VELOCITY : targetVelocity;
-                    if(targetHeadingChannel != null) {
-                        targetHeadingChannel.send(Angle.fromRadians(aimCalculator.getTargetHeading(robotPose, targetShootPose)));
-                    }
-                    //pass in current voltage as long as value is valid
-                    setShooter(currentTargetVelocity);
-                    setHood(aimCalculator.distToHoodPos.get(distance)); //set hood servo position
-
-                    if (resultChannel != null && !notified[0]) {
-                        if (isAtVelocity(shootingTargetVelocity, tolerance)) {//only returns to channel if not targeting default velocity
-                            notified[0] = true;
-                            resultChannel.sendIfEmpty(VelocityStatus.AT_TARGET);
+                        double targetVelocity = aimCalculator.distToVel.get(distanceFromGoal);
+                        shootingTargetVelocity = targetVelocity; // need to update
+                        currentTargetVelocity = useDefaultVelocity ? DEFAULT_VELOCITY : targetVelocity;
+                        if(targetHeadingChannel != null) {
+                            Angle targetHeading1 = Angle.fromRadians(getShootHeadingTurret(robotPose, control1, control2));
+                            //intake -PI to PI relative angle
+                            targetHeadingChannel.send(targetHeading1.wrap());
                         }
+                        //pass in current voltage as long as value is valid
+                        setShooter(currentTargetVelocity);
+    //                    setHood(aimCalculator.distToHoodPos.get(distanceFromGoal)); //set hood servo position
+
                     }
-                }
-                return self;
-            },
-            self -> {
-                if(resultChannel != null){
-                    resultChannel.sendIfEmpty(VelocityStatus.CANCELLED);
-                }
+                    return self;
             }
         );
     }
-    public Mode lutStaticMode(ALLIANCE alliance, HiveTargetSide side, double tolerance){
-        return lutStaticMode(alliance, side, null, tolerance);
-    }
 
-    public Mode lutStaticMode(ALLIANCE alliance, HiveTargetSide side){
-        return lutStaticMode(alliance, side, null, DEFAULT_TOLERANCE);
-    }
-
-    public void lutStatic(ALLIANCE alliance, HiveTargetSide side, double tolerance){
-        switchTo(lutStaticMode(alliance, side, tolerance));
-    }
-
-    public void lutStatic(ALLIANCE alliance, HiveTargetSide side){
+    public void lutStatic(Alliance alliance, HiveTargetSide side){
         switchTo(lutStaticMode(alliance, side));
     }
 
@@ -320,39 +336,49 @@ public class Shooter extends SwitchedStateMachine {
                 currentTargetVelocity,
                 currentVoltage > 0 ? currentVoltage : MotorEx.REFERENCE_VOLTAGE
         );
-        shooterRight.set(
-                currentTargetVelocity,
-                currentVoltage > 0 ? currentVoltage : MotorEx.REFERENCE_VOLTAGE
-        );
+        shooterRight.setPower(shooterLeft.recentOutput);
 
     }
-
-    private Mode fixedVelocityMode(double targetVelocity, double tolerance, Channel<Shooter.VelocityStatus> resultChannel, boolean setHood){
-        boolean[] notified = new boolean[1];
+    private Mode fixedVelocityMode(double targetVelocity, double hoodPosition){
         currentTargetVelocity = targetVelocity;
-        return egressMode(self -> {
-            stateTelemetry.setValue("Fixed Velocity (" + targetVelocity + ")");
-            motorGroup.setRunMode(MotorEx.RunMode.VelocityControl);
-            shootingTargetVelocity = targetVelocity; // need to update
-            currentTargetVelocity = useDefaultVelocity ? DEFAULT_VELOCITY : targetVelocity;
-            setShooter(currentTargetVelocity);
-            if(setHood) {
-                setHood(HOOD_DEFAULT);
-            }
+        return entranceMode(
+                self -> {
+                    stateTelemetry.setValue("Fixed Velocity (" + targetVelocity + ")");
+                    updateTelemetryAll();
+                },
+                self -> {
+                    updateTelemetryAll();
+                    shooterLeft.setRunMode(MotorEx.RunMode.VelocityControl);
+                    shooterRight.setRunMode(MotorEx.RunMode.RawPower);
+                    shootingTargetVelocity = targetVelocity; // need to update
+                    currentTargetVelocity = useDefaultVelocity ? DEFAULT_VELOCITY : targetVelocity;
+                    setShooter(currentTargetVelocity);
+                    setHood(hoodPosition);
+                    return self;
+                }
+        );
+    }
 
-
-            if (resultChannel != null && notified[0] == false) {
-                    if (isAtVelocity(shootingTargetVelocity, tolerance)) {
-                        notified[0] = true;
-                        resultChannel.sendIfEmpty(VelocityStatus.AT_TARGET);
+    private Mode fixedVelocityMode(double targetVelocity, boolean setHoodDefault){
+        currentTargetVelocity = targetVelocity;
+        return entranceMode(
+                self -> {
+                    stateTelemetry.setValue("Fixed Velocity (" + targetVelocity + ")");
+                    updateTelemetryAll();
+                },
+                self -> {
+                    updateTelemetryAll();
+                    shooterLeft.setRunMode(Motor.RunMode.VelocityControl);
+                    shooterRight.setRunMode(Motor.RunMode.RawPower);
+                    shootingTargetVelocity = targetVelocity; // need to update
+                    currentTargetVelocity = useDefaultVelocity ? DEFAULT_VELOCITY : targetVelocity;
+                    setShooter(currentTargetVelocity);
+                    if (setHoodDefault) {
+                        setHood(HOOD_DEFAULT);
                     }
+                    return self;
                 }
-                return self;
-            }, self -> {
-                if(resultChannel != null){
-                    resultChannel.sendIfEmpty(VelocityStatus.CANCELLED);
-                }
-            });
+        );
     }
 
     //this will be the channel that the target heading gets sent over to
@@ -360,17 +386,12 @@ public class Shooter extends SwitchedStateMachine {
         targetHeadingChannel = channel;
     }
 
-
-    public void fixedVelocity(double targetVelocity, boolean setHood){
-        switchTo(fixedVelocityMode(targetVelocity, DEFAULT_TOLERANCE, null, setHood));
+    public void fixedVelocity(double targetVelocity, boolean setHoodDefault) {
+        switchTo(fixedVelocityMode(targetVelocity, setHoodDefault));//if result channel is null, it will pass in null to third parameter
     }
 
-    public void fixedVelocity(double targetVelocity, double tolerance, boolean setHood) {
-        switchTo(fixedVelocityMode(targetVelocity, tolerance, null, setHood));
-    }
-
-    public void fixedVelocity(double targetVelocity, double tolerance, Channel<Shooter.VelocityStatus> resultChannel, boolean setHood) {
-        switchTo(fixedVelocityMode(targetVelocity, tolerance, resultChannel, setHood));//if result channel is null, it will pass in null to third parameter
+    public void fixedVelocity(double targetVelocity, double hoodPosition) {
+        switchTo(fixedVelocityMode(targetVelocity, hoodPosition));//if result channel is null, it will pass in null to third parameter
     }
 
 
@@ -378,10 +399,14 @@ public class Shooter extends SwitchedStateMachine {
     private Mode fixedPowerMode(double power){//parametrized so it keeps holding the velocity
         return entranceMode(
                 from -> {
-                    stateTelemetry.setValue("Fixed Power (" + power + ")");
-                    motorGroup.setRunMode(MotorEx.RunMode.RawPower);
-                    motorGroup.set(power);
-                    setHood(HOOD_DEFAULT);
+                    double clampedPower = Math.max(Math.min(power, 1), 0);
+                    stateTelemetry.setValue("Fixed Power (" + power + " -> " + clampedPower +")");
+                    updateTelemetryAll();
+                    shooterLeft.setRunMode(Motor.RunMode.RawPower);
+                    shooterRight.setRunMode(Motor.RunMode.RawPower);
+                    shooterLeft.set(clampedPower);
+                    shooterRight.set(clampedPower);
+//                    setHood(hoodP);
                 }
         );
     }
@@ -395,16 +420,24 @@ public class Shooter extends SwitchedStateMachine {
         switchTo(off);
     }
 
-    public Pose getPose(ALLIANCE alliance, HiveTargetSide side){
-        if(alliance == ALLIANCE.BLUE){
-            return side == HiveTargetSide.CLOSE ? AIM_BLUE_CLOSE : AIM_BLUE_FAR;
+    public Pose getPose1(Alliance alliance, HiveTargetSide side){
+        if(alliance == Alliance.BLUE){
+            return side == HiveTargetSide.Right ? AIM_BLUE_RIGHT : AIM_BLUE_LEFT;
         } else{
-            return side == HiveTargetSide.CLOSE ? AIM_RED_CLOSE : AIM_RED_FAR;
+            return side == HiveTargetSide.Right ? AIM_RED_RIGHT_1 : AIM_RED_LEFT_1;
+        }
+    }
+
+    public Pose getPose2(Alliance alliance, HiveTargetSide side){
+        if(alliance == Alliance.BLUE){
+            return side == HiveTargetSide.Right ? AIM_BLUE_RIGHT : AIM_BLUE_LEFT;
+        } else{
+            return side == HiveTargetSide.Right ? AIM_RED_RIGHT_2 : AIM_RED_LEFT_2;
         }
     }
 
     public double getVelocity(){//returns velocity in ticks/sec
-        return motorGroup.getVelocity();//need to check that this method works correctly
+        return shooterLeft.getVelocity();//need to check that this method works correctly
     }
 
     public double getError(double targetVelocity){//keep sign here
@@ -412,9 +445,7 @@ public class Shooter extends SwitchedStateMachine {
     }
 
     public void updateVoltage(double voltage){
-        if(voltage > 0){
-            this.currentVoltage = voltage;
-        }
+        this.currentVoltage = voltage;
     }
 
 
@@ -443,7 +474,7 @@ public class Shooter extends SwitchedStateMachine {
         MotionState motionState = motionStates.query();
         if(motionState == null) return false;
         Pose robotPose = motionState.pose();
-        if(side == HiveTargetSide.CLOSE){
+        if(side == HiveTargetSide.Right){
             if(robotPose.y() <= (WITHIN_SHOOTING_RANGE[0] * robotPose.x() + WITHIN_SHOOTING_RANGE[1]) && robotPose.y() <= (WITHIN_SHOOTING_RANGE[2] * robotPose.x() + WITHIN_SHOOTING_RANGE[3])){
                 return true;
             }
@@ -454,10 +485,7 @@ public class Shooter extends SwitchedStateMachine {
         }
         return false;
     }
-    public enum VelocityStatus{
-        AT_TARGET,
-        CANCELLED
-    }
+
 
     public void setUseDefaultVelocity(boolean useDefault){
         this.useDefaultVelocity = useDefault;
@@ -472,8 +500,11 @@ public class Shooter extends SwitchedStateMachine {
     }
 
 
-
     public void sendMotionState(MotionState motionState){
-        motionStates.send(motionState);
+         motionStates.send(motionState);
+    }
+
+    public void updateTelemetryAll(){
+        fiberDuration.setValue(fiber().getPollDurationSeconds());
     }
 }

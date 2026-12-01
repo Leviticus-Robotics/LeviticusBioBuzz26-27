@@ -17,6 +17,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.localization.mercurial.MercurialLocalizer;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 import org.firstinspires.ftc.teamcode.fusion.MatrixOps;
@@ -28,10 +29,22 @@ import org.firstinspires.ftc.teamcode.localization.pedro.PredictiveLocalizer;
 import org.firstinspires.ftc.teamcode.localization.apriltag.AprilTagFrameProcessor;
 
 import dev.frozenmilk.dairy.mercurial.pedro.MercurialFollower;
-import dev.frozenmilk.dairy.mercurial.pedro.MercurialLocalizer;
 
 @Config
 public class Constants {
+    public static double CENTER_TO_BACK_INCH = 153.175 / 25.4;
+    public static double CENTER_TO_SIDE_INCH = 178.325 / 25.4;
+    public static double CENTER_TO_FRONT_INCH = 299.0 / 25.4;
+    public static double GAME_FIELD_LENGTH_INCH = 141.5;
+    public static Pose RED_ALLIANCE_FAR_LEFT = new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_FRONT_INCH, GAME_FIELD_LENGTH_INCH - CENTER_TO_SIDE_INCH, Math.toRadians(0));
+    public static Pose RED_ALLIANCE_FAR_RIGHT = new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_FRONT_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0));
+    public static Pose RED_ALLIANCE_CLOSE_LEFT = new Pose(CENTER_TO_BACK_INCH, GAME_FIELD_LENGTH_INCH - CENTER_TO_SIDE_INCH, Math.toRadians(0));
+    public static Pose RED_ALLIANCE_CLOSE_RIGHT = new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0));
+    public static Pose BLUE_ALLIANCE_FAR_LEFT = new Pose(CENTER_TO_FRONT_INCH, CENTER_TO_SIDE_INCH, Math.PI);
+    public static Pose BLUE_ALLIANCE_FAR_RIGHT = new Pose(CENTER_TO_FRONT_INCH, GAME_FIELD_LENGTH_INCH - CENTER_TO_SIDE_INCH, Math.PI);
+    public static Pose BLUE_ALLIANCE_CLOSE_LEFT = new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.PI);
+    public static Pose BLUE_ALLIANCE_CLOSE_RIGHT = new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_BACK_INCH, GAME_FIELD_LENGTH_INCH - CENTER_TO_SIDE_INCH, Math.PI);
+
     public static boolean useFusedLocalization = false;
     public static PoseVelocityProcessModel.Config fusionProcessModelConfig =
             PoseVelocityProcessModel.Config.defaults();
@@ -55,28 +68,29 @@ public class Constants {
             c.backLeftName.set(ConfigNames.BL);
             c.frontRightName.set(ConfigNames.FR);
             c.backRightName.set(ConfigNames.BR);
-            c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-            c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
-            c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-            c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
+            c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+            c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+            c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+            c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
         }
     );
-    public static double vx = 6;//2.3;
-    public static double vy = 2.3; // 6
+    //swaped
+    public static double vx = 84.5;//2.3;
+    public static double vy = 86.675; // 6
     public static OctoQuadConfig localizerConfig = new OctoQuadConfig(c -> {
         c.name.set(ConfigNames.octoquad);
         c.xPodPort.set(0);
-        c.yPodPort.set(1);
+        c.yPodPort.set(7);
         c.ticksPerUnit.set(505.316944406);
-        c.xPodOffset.set(-vx);//-2.3
-        c.yPodOffset.set(-vy);//-5.787401574803149t#
+        c.xPodOffset.set(-vy);//-2.3
+        c.yPodOffset.set(-vx);//-5.787401574803149t#
         c.xPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
-        c.yPodDirection.set(OctoQuad.EncoderDirection.REVERSE);
+        c.yPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
-        c.offsetUnits.set(DistanceUnit.INCH);
+        c.offsetUnits.set(DistanceUnit.MM);
         c.i2cRecoveryMode.set(OctoQuad.I2cRecoveryMode.MODE_1_PERIPH_RST_ON_FRAME_ERR);
-        c.localizerVelocityIntervalMS.set(35);
         c.headingScalar.set(1.02750014857118422);//1.0284592570209024
+        c.localizerVelocityIntervalMS.set(35);
     });
 
 

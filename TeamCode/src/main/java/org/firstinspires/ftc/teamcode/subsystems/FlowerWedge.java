@@ -20,36 +20,49 @@ import dev.frozenmilk.dairy.mercurial.processes.SwitchedStateMachine;
 @Config
 public class FlowerWedge extends SwitchedStateMachine {
     ServoEx servo;
-    Telemetry.Item stateTelemetry;
+    private Telemetry.Item stateTelemetry;
+    private Telemetry.Line endBreakLine;
     Mode down;
     Mode up;
-    public static double DOWN_POSITION = 0.5;
-    public static double UP_POSITION = 0.8;
+    public static double DOWN_POSITION = 0.25;
+    public static double UP_POSITION = 0.65;
     public static boolean INVERTED = false;
+    public boolean isDown;
 
     public FlowerWedge(Context ctx){
         servo = new ServoEx(ctx.hardwareMap(), ConfigNames.flowerMechanism);
-        servo.setInverted(INVERTED);
-        servo.setPwm(PwmControl.PwmRange.defaultRange);//can alter pwm range like so
+        servo.setInverted(INVERTED);//can alter pwm range like so
         servo.setCachingTolerance(0.0001); //can alter caching tolerance like so
 
         stateTelemetry = ctx.telemetry().addData("FlowerWedge/State", "unknown");
+        endBreakLine = ctx.telemetry().addLine("-----------------------");
         //start from this mode
         up = entranceMode(from -> {
             stateTelemetry.setValue("up");
             servo.set(UP_POSITION);
+            isDown = false;
         });
 
-        down = mode(self -> {
+        down = entranceMode(self -> {
             stateTelemetry.setValue("down");
             servo.set(DOWN_POSITION);
-            return self;
+            isDown = true;
         });
     }
     @NonNull
     @Override
     protected Mode init(){
         return up;
+    }
+
+    private Mode customPosMode(double pos){
+        return entranceMode(from -> {
+            servo.set(pos);
+        });
+    }
+
+    public void setCustomPos(double pos){
+        switchTo(customPosMode(pos));
     }
 
     public void setDown(){
@@ -64,5 +77,7 @@ public class FlowerWedge extends SwitchedStateMachine {
     public double getPrevPosition(){
         return servo.getRawPosition();
     }
+
+
 }
 
