@@ -273,10 +273,10 @@ public class TeleOpManual {
                             GamepadD.gamepad1Handler(event -> {
                                 if (event.dpadDownWasPressed()) {
                                     driveSettings.fieldCentric = !driveSettings.fieldCentric;
-                                    if (driveSettings.fieldCentric) drivetrain.fieldCentric(alliance);
+                                    if (driveSettings.fieldCentric) drivetrain.fieldCentric();
                                     else drivetrain.robotCentric();
                                 }
-                                drivetrain.sendDrivePowers(
+                                drivetrain.sendPowers(
                                         -event.leftStickY(),
                                         -event.leftStickX(),
                                         -event.rightStickX()* turningSensitivityMultiplier);
@@ -404,7 +404,7 @@ public class TeleOpManual {
                         scope.run(waitFor.bind(seconds(3)));
                         scope.run(turret.setTrackingModeSync(false));
                         scope.runExec(() -> readyToStart.setValue("Ready"));
-                        scope.runExec(() -> drivetrain.fieldCentric(alliance));
+                        scope.runExec(() -> drivetrain.fieldCentric());
                         return noop;
                     }).spawnable().spawnLink();
 

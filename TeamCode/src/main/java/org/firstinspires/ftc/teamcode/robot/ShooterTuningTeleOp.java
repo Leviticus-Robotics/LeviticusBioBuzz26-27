@@ -57,7 +57,7 @@ public class ShooterTuningTeleOp {
                                     EventManager.forwardTo(r.drivetrain, event -> {
                                                 //if current drive settings is different from previous one
 
-                                            r.drivetrain.sendDrivePowers(
+                                            r.drivetrain.sendPowers(
                                                 -event.leftStickY(),
                                                 -event.leftStickX(),
                                                 -event.rightStickX());

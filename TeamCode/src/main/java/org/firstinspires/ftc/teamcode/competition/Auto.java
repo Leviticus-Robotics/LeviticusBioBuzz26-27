@@ -64,12 +64,12 @@ public class Auto {
             RobotAutonomous r, Reference.B shotRequested) {
         PoseDriveCalculator calculator = new PoseDriveCalculator();
         PoseFactory poses = PoseFactory.degrees();
-        Pose startPose = poses.of(7, 14, 90);
+        Pose startPose = poses.of(7, 14, -90);
 
         return sequence(
                 exec(() -> shotRequested.set(true)),
                 waitUntil(() -> r.ballCounter.totalBalls() == 0),
-                exec(() -> r.drivetrain.pid(new Pose(startPose.x(), 0), 0.3)),
+                exec(() -> r.drivetrain.pid(new Pose(startPose.x(), 0), 0.5)),
                 waitUntil(() -> r.localizer.velocity().linSpeed() < 5)
         );
     }

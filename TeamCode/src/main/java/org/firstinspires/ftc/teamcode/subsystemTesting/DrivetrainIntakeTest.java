@@ -82,10 +82,10 @@ public class DrivetrainIntakeTest {
                             GamepadD.gamepad1Handler(event -> {
                                 if (event.dpadDownWasPressed()) {
                                     driveSettings.fieldCentric = !driveSettings.fieldCentric;
-                                    if (driveSettings.fieldCentric) drivetrain.fieldCentric(alliance);
+                                    if (driveSettings.fieldCentric) drivetrain.fieldCentric();
                                     else drivetrain.robotCentric();
                                 }
-                                drivetrain.sendDrivePowers(
+                                drivetrain.sendPowers(
                                         -event.leftStickY(),
                                         -event.leftStickX(),
                                         -event.rightStickX());

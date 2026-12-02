@@ -42,7 +42,7 @@ public class DrivetrainTest {
 //                                }
 
                                 double multiplier = event.rightBumper() ? slowMultiplier : 1.0;
-                                drivetrain.sendDrivePowers(
+                                drivetrain.sendPowers(
                                         -event.leftStickY() * multiplier,
                                         -event.leftStickX() * multiplier,
                                         -event.rightStickX() * multiplier);

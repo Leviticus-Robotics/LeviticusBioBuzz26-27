@@ -84,12 +84,12 @@ public final class LocalizationDiagnostics {
                     GamepadD.gamepad1Handler(event -> {
                         if (event.leftBumperWasPressed()) {
                             driveSettings.fieldCentric = !driveSettings.fieldCentric;
-                            if (driveSettings.fieldCentric) drivetrain.fieldCentric(alliance);
+                            if (driveSettings.fieldCentric) drivetrain.fieldCentric();
                             else drivetrain.robotCentric();
                         }
 
                         double multiplier = event.rightBumper() ? slowMultiplier : 1.0;
-                        drivetrain.sendDrivePowers(
+                        drivetrain.sendPowers(
                                 -event.leftStickY() * multiplier,
                                 event.leftStickX() * multiplier,
                                 event.rightStickX() * multiplier);
