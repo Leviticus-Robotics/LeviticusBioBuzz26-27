@@ -27,11 +27,11 @@ import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 @Config
 public class DrivetrainIntakeTest {
     public static boolean setManualIntakeTransfer = true;
-    public static final MercurialFTC.RegisterableProgram drivetrainIntakeTesting = teleOp(new Pose(8, 8, Math.toRadians(0)), Alliance.RED)
+    public static final MercurialFTC.RegisterableProgram drivetrainIntakeTesting = teleOp(new Pose(8, 8, Math.toRadians(0)))
             .withName("Drivetrain Intake Test")
             .withGroup("Subsystem Testing");
 
-    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, Alliance alliance) {
+    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose) {
         return MercurialFTC.teleop(ctx -> {
                     Drivetrain drivetrain = new Drivetrain(ctx);
                     MercurialLocalizer localizer = new MercurialLocalizer(Constants.createLocalizer(ctx.hardwareMap()));

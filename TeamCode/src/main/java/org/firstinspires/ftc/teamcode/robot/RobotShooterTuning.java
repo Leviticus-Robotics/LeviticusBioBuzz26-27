@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.robot;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.game.Alliance;
@@ -27,6 +28,8 @@ import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 //uses simple intake transfer shoot(no ball detectors being used)
 
 @Config
+@Disabled
+@Deprecated
 public class RobotShooterTuning {
     Shooter shooter;
     Turret turret;
@@ -48,10 +51,9 @@ public class RobotShooterTuning {
     public static double TURRET_TEST_POSITION = 0.5;
     public static boolean useBulkReading = false;
     public static double targetHoodPos = 0.6;
-    Alliance alliance;
     List<LynxModule> allHubs;
     public boolean TURRET_SYNCED = false;
-    public RobotShooterTuning(Context ctx, Alliance alliance, HiveTargetSide startSide){
+    public RobotShooterTuning(Context ctx, HiveTargetSide startSide){
 
         if(useBulkReading){
             allHubs = ctx.hardwareMap().getAll(LynxModule.class);
@@ -186,7 +188,7 @@ public class RobotShooterTuning {
         shooter.fixedVelocity(targetVelocity, true);
     }
     public void testDistLUT(){
-        shooter.lutStatic(alliance, sideMachine.getSide());
+        shooter.lutStatic(sideMachine.getSide());
     }
 
     public static double hoodTestPosition = 0.5;

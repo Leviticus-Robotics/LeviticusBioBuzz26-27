@@ -23,11 +23,11 @@ import dev.frozenmilk.dairy.mercurial.ftc.MercurialFTC;
 
 @Config
 public class Auto {
-    public static final MercurialFTC.RegisterableProgram redAuto = auto(Alliance.RED, HiveTargetSide.Right)
+    public static final MercurialFTC.RegisterableProgram redAuto = auto(HiveTargetSide.Right)
             .withName("Red Solo Auto")
             .withGroup("Competition");
 
-    public static final MercurialFTC.RegisterableProgram blueAuto = auto(Alliance.BLUE, HiveTargetSide.Right)
+    public static final MercurialFTC.RegisterableProgram blueAuto = auto(HiveTargetSide.Right)
             .withName("Blue Solo Auto")
             .withGroup("Competition");
 
@@ -39,9 +39,9 @@ public class Auto {
     private static Telemetry.Item poseTelemetry;
     private static Telemetry.Item velocityTelemetry;
 
-    public static MercurialFTC.RegisterableProgram auto(Alliance alliance, HiveTargetSide startSide) {
+    public static MercurialFTC.RegisterableProgram auto(HiveTargetSide startSide) {
         return MercurialFTC.autonomous(ctx -> {
-            RobotAutonomous r = new RobotAutonomous(ctx, startSide, alliance);
+            RobotAutonomous r = new RobotAutonomous(ctx, startSide);
 
             poseTelemetry = ctx.telemetry().addData("Drivetrain/Pose", "unknown");
             velocityTelemetry = ctx.telemetry().addData("Drivetrain/Velocity", "unknown");
@@ -73,7 +73,7 @@ public class Auto {
                 Reference.B shotRequested = scope.b(() -> false);
 
                 return exec(() -> {
-                        r.shooter.lutStatic(alliance, r.hiveSideHelper.getSide());
+                        r.shooter.lutStatic(r.hiveSideHelper.getSide());
                         r.turret.setTrackingMode(false);
                 }).then(parallel(
                         pathing(r, shotRequested),

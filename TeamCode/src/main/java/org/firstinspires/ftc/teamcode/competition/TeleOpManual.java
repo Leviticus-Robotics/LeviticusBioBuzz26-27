@@ -48,21 +48,18 @@ import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 
 @Config
 public class TeleOpManual {
-    public static final MercurialFTC.RegisterableProgram red1 = teleOp(new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0)), Alliance.RED, HiveTargetSide.Right)
-            .withName("TeleOp Red Manual")
-            .withGroup("Competition");
-    public static final MercurialFTC.RegisterableProgram blue1 = teleOp(new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.PI), Alliance.BLUE, HiveTargetSide.Left)
-            .withName("TeleOp Blue Manual")
+    public static final MercurialFTC.RegisterableProgram tele = teleOp(new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0)), HiveTargetSide.Right)
+            .withName("TeleOp Manual")
             .withGroup("Competition");
     public static double fixedIntakePower = 1;
     public static double fixedTransferPower = 0.5;
 
     public static double transferTargetVelocity = 2000;
-    public static double shootingTolerance = 50;//ticks per second
+    public static double shootingTolerance = 40;//ticks per second
     public static double turretToleranceRad = Math.toRadians(5);
     public static double turningSensitivityMultiplier = 1.0;
 
-    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, Alliance alliance, HiveTargetSide startSide) {
+    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, HiveTargetSide startSide) {
 
         return MercurialFTC.teleop(ctx -> {
                     Telemetry.Item readyToStart = ctx.telemetry().addData(
@@ -79,14 +76,11 @@ public class TeleOpManual {
 
                     Telemetry.Line instructions5 = ctx.telemetry().addLine(
                             "Left trigger toggle: Flower");
-                    Telemetry.Item readyToStart = ctx.telemetry().addData(
-                            "Setup", "not yet"
-                    );
 
                     ctx.telemetry().addLine("-------------------------------");
 
                     Drivetrain drivetrain = new Drivetrain(ctx);
-                    VoltageMonitor voltageMonitor = new VoltageMonitor(ctx);
+//                    VoltageMonitor voltageMonitor = new VoltageMonitor(ctx);
                     MercurialLocalizer localizer = new MercurialLocalizer(Constants.createLocalizer(ctx.hardwareMap()));
                     localizer.setPose(startPose);
                     Turret turret = new Turret(ctx, true);
@@ -123,9 +117,6 @@ public class TeleOpManual {
                     );
                     Telemetry.Item bulkCacheTelemetry= ctx.telemetry().addData(
                             "Bulk Cached", "unknown"
-                    );
-                    Telemetry.Item allianceTelemetry = ctx.telemetry().addData(
-                            "Alliance", alliance
                     );
                     Telemetry.Item hiveTargetSideTelemetry = ctx.telemetry().addData(
                             "Hive Target Side", "unknown"
@@ -189,7 +180,7 @@ public class TeleOpManual {
                         return EventManager.EventHandled.ok();
                     });
 
-                    //send  pose to shooter state machine
+                    //send voltage to shooter & transfer state machines
 //                    voltageMonitor.addHandler(EventManager.forwardTo(
 //                            shooter,
 //                            shooter::updateVoltage
@@ -252,7 +243,7 @@ public class TeleOpManual {
                     hiveSideHelper.addHandler(event -> {
                         hiveTargetSideTelemetry.setValue(event);
                         if(ctx.inLoop()) {
-                            shooter.lutStatic(alliance, hiveSideHelper.getSide());
+                            shooter.lutStatic(hiveSideHelper.getSide());
                         }
                         return EventManager.EventHandled.ok();
                     });
@@ -268,8 +259,12 @@ public class TeleOpManual {
                     class DriveSettings {
                         boolean fieldCentric = true;
                     }
+                    class ResetPose{
+                        boolean resetAllowed = false;
+                    }
                     AssitedShooting assistedShootingSettings = new AssitedShooting();
                     ManualShooting manualShootingSettings = new ManualShooting();
+                    ResetPose resetPose = new ResetPose();
 
                     DriveSettings driveSettings = new DriveSettings();
                     EventManager.Handler<GamepadD.Delta> drivetrainHandler =
@@ -357,18 +352,31 @@ public class TeleOpManual {
 
                     EventManager.Handler<GamepadD.Delta> resetPoseHandler =
                             GamepadD.gamepad1Handler(event -> {
-                                if(event.squareWasPressed()){
-                                    localizer.setPose(alliance == Alliance.BLUE ? BLUE_ALLIANCE_FAR_LEFT : RED_ALLIANCE_FAR_LEFT);
-                                } else if(event.triangleWasPressed()){
-                                    localizer.setPose(alliance == Alliance.BLUE ? BLUE_ALLIANCE_FAR_RIGHT : RED_ALLIANCE_FAR_RIGHT);
-                                } else if(event.crossWasPressed()){
-                                    localizer.setPose(alliance == Alliance.BLUE ? BLUE_ALLIANCE_CLOSE_LEFT : RED_ALLIANCE_CLOSE_LEFT);
-                                } else if(event.circleWasPressed()){
-                                    localizer.setPose(alliance == Alliance.BLUE ? BLUE_ALLIANCE_CLOSE_RIGHT : RED_ALLIANCE_CLOSE_RIGHT);
+                                if(event.squareWasPressed() && resetPose.resetAllowed){
+                                    localizer.setPose(FAR_LEFT_RESET);
+                                } else if(event.triangleWasPressed() && resetPose.resetAllowed){
+                                    localizer.setPose(FAR_RIGHT_RESET);
+                                } else if(event.crossWasPressed() &&  resetPose.resetAllowed){
+                                    localizer.setPose(CLOSE_LEFT_RESET);
+                                } else if(event.circleWasPressed() &&  resetPose.resetAllowed){
+                                    localizer.setPose(CLOSE_RIGHT_RESET);
                                 }
                                 return EventManager.EventHandled.ok();
                             }
                     );
+                    EventManager.Handler<GamepadD.Delta> resetPoseAllowedHandler =
+                            GamepadD.gamepad2Handler(event -> {
+                                        if(event.leftBumperWasPressed()){
+                                            resetPose.resetAllowed = true;
+                                        }
+                                        if(event.leftBumperWasReleased()){
+                                            resetPose.resetAllowed = false;
+                                        }
+                                        return EventManager.EventHandled.ok();
+                                    }
+                            );
+
+
                     //Gampead 2 bindings below
                     EventManager.Handler<GamepadD.Delta> shootingSideHandler =
                             GamepadD.gamepad2Handler(event -> {
@@ -415,7 +423,7 @@ public class TeleOpManual {
 
 
                     //remove telemetry
-                    shooter.lutStatic(alliance, startSide);
+                    shooter.lutStatic(startSide);
 
                     ctx.telemetry().removeLine(instructions1);
                     ctx.telemetry().removeLine(instructions2);
@@ -433,16 +441,16 @@ public class TeleOpManual {
                     ctx.gamepadD().addHandler(drivetrainHandler);
                     ctx.gamepadD().addHandler(flowerMechHandler);
                     ctx.gamepadD().addHandler(resetPoseHandler);
+                    ctx.gamepadD().addHandler(resetPoseAllowedHandler);
                     ctx.gamepadD().addHandler(shootingSideHandler);
                     ctx.gamepadD().addHandler(turretTrimhandler);
 
                     loop(
                             sequence(
                                 ifThen(
-                                        ()-> localizer.pose().y() >= 141.5 / 2.0 && alliance == Alliance.BLUE
-                                                || localizer.pose().y() < 141.5/2.0 && alliance == Alliance.RED,
-                                        exec(() -> hiveSideHelper.setSide(HiveTargetSide.Right)),
-                                        exec(()-> hiveSideHelper.setSide(HiveTargetSide.Left))
+                                        ()-> localizer.pose().y() >= GAME_FIELD_LENGTH_INCH / 2.0,
+                                        exec(() -> hiveSideHelper.setSide(HiveTargetSide.Left)),
+                                        exec(()-> hiveSideHelper.setSide(HiveTargetSide.Right))
                                 ),
                                 waitFor.bind(seconds(0.10))
                             )
@@ -511,11 +519,6 @@ public class TeleOpManual {
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter vel", shooter.getVelocity())),
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().addData("transfer vel", transfer.getVelocity())),
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter set power", shooter.getShootingTargetVelocity())),
-
-//                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("Atan aim angle(deg)", Shooter.angle1Rad)),
-//                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("DeltaY", Shooter.deltaY)),
-//                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("DeltaX", Shooter.deltaX)),
-//                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("turret rel(deg)", turret.targetTurretAngle.toDegrees())),
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().update())
 //                                    waitFor.bind(seconds(0.20))
                             )

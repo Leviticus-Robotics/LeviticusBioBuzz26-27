@@ -45,10 +45,9 @@ public class RobotAutonomous {
     public final GobildaLightOutputs leds;
     public final BulkCacheDaemon bulkCacheDaemon;
     public final BallCounter ballCounter;
-    public final Alliance alliance;
 
     public final Telemetry.Item readyToStart;
-    public RobotAutonomous(Context ctx, HiveTargetSide startSide, Alliance alliance){
+    public RobotAutonomous(Context ctx, HiveTargetSide startSide){
         drivetrain = new Drivetrain(ctx);
         voltageMonitor = new VoltageMonitor(ctx);
         localizer = Constants.createLocalizer(ctx.hardwareMap());
@@ -65,7 +64,6 @@ public class RobotAutonomous {
         bulkCacheDaemon = new BulkCacheDaemon(ctx);
         flowerWedge = new FlowerWedge(ctx);
         leds = new GobildaLightOutputs(ctx);
-        this.alliance = alliance;
 
         readyToStart = ctx.telemetry().addData(
                 "Setup", "not yet"
@@ -91,9 +89,6 @@ public class RobotAutonomous {
         );
         Telemetry.Item bulkCacheTelemetry= ctx.telemetry().addData(
                 "Bulk Cached", "unknown"
-        );
-        Telemetry.Item allianceTelemetry = ctx.telemetry().addData(
-                "Alliance", alliance
         );
         Telemetry.Item hiveTargetSideTelemetry = ctx.telemetry().addData(
                 "Hive Target Side", "unknown"
@@ -229,7 +224,7 @@ public class RobotAutonomous {
         hiveSideHelper.addHandler(event -> {
             hiveTargetSideTelemetry.setValue(event);
             if(ctx.inLoop()) {
-                shooter.lutStatic(alliance, hiveSideHelper.getSide());
+                shooter.lutStatic(hiveSideHelper.getSide());
             }
             return EventManager.EventHandled.ok();
         });

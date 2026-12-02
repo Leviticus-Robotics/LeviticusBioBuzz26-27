@@ -12,6 +12,7 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
@@ -25,18 +26,20 @@ import dev.frozenmilk.dairy.mercurial.processes.SwitchedStateMachine;
 
 
 @Config
+@Disabled
+@Deprecated
 public class ShooterTuningTeleOp {
     final static Pose defaultPose = new Pose(0, 0, Math.toRadians(90));
 
 
 
-    public static final MercurialFTC.RegisterableProgram ShooterTesting = teleOp(new Pose(0, 0), Alliance.RED, HiveTargetSide.Left)
+    public static final MercurialFTC.RegisterableProgram ShooterTesting = teleOp(new Pose(0, 0), HiveTargetSide.Left)
             .withName("Shooter Test")
             .withGroup("Testing");
 
-    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, Alliance alliance, HiveTargetSide startSide) {
+    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, HiveTargetSide startSide) {
         return MercurialFTC.teleop(ctx -> {
-                    RobotShooterTuning r = new RobotShooterTuning(ctx, alliance, startSide);
+                    RobotShooterTuning r = new RobotShooterTuning(ctx, startSide);
 //                    r.localizer.setPose(startPose);
 //
 //                    Spawnable<?> resetTurretEncoderProgram = expression((scope, self) -> {

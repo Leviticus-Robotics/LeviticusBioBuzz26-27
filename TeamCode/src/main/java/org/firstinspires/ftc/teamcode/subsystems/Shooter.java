@@ -54,14 +54,10 @@ public class Shooter extends SwitchedStateMachine {
 //    public static boolean DIRECTION_REVERSE = false;
     public static Pose OFFSET_1;
     public static double INTERVAL = 0;//inch
-    public static Pose AIM_BLUE_LEFT_1= new Pose(GAME_FIELD_LENGTH_INCH - 57.5 - INTERVAL, 53);
-    public static Pose AIM_BLUE_LEFT_2 = new Pose(GAME_FIELD_LENGTH_INCH - 57.5 + INTERVAL, 53);
-    public static Pose AIM_BLUE_RIGHT_1 = new Pose(GAME_FIELD_LENGTH_INCH - 57.5 - INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
-    public static Pose AIM_BLUE_RIGHT_2 =  new Pose(GAME_FIELD_LENGTH_INCH - 57.5 + INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
-    public static Pose AIM_RED_LEFT_1= new Pose(57.5 - INTERVAL, GAME_FIELD_LENGTH_INCH-53);
-    public static Pose AIM_RED_LEFT_2 = new Pose( 57.5 + INTERVAL, GAME_FIELD_LENGTH_INCH -53);
-    public static Pose AIM_RED_RIGHT_1 = new Pose( 57.5 - INTERVAL, 53);
-    public static Pose AIM_RED_RIGHT_2 = new Pose(57.5 + INTERVAL, 53);
+    public static Pose AIM_LEFT_1= new Pose(57.5 - INTERVAL, GAME_FIELD_LENGTH_INCH-53);
+    public static Pose AIM_LEFT_2 = new Pose( 57.5 + INTERVAL, GAME_FIELD_LENGTH_INCH -53);
+    public static Pose AIM_RIGHT_1 = new Pose( 57.5 - INTERVAL, 53);
+    public static Pose AIM_RIGHT_2 = new Pose(57.5 + INTERVAL, 53);
     public double currentVoltage;
     private double currentTargetVelocity;//velocity that is currently being sent to the motors
     private double shootingTargetVelocity;//desired velocity for shooting (not default velocity)
@@ -207,14 +203,13 @@ public class Shooter extends SwitchedStateMachine {
     }
 
     public Mode lutSOTMMode(
-            Alliance alliance,
             HiveTargetSide side
         ){
         return entranceMode(
                 self -> {
                     shooterLeft.setRunMode(Motor.RunMode.VelocityControl);
                     shooterRight.setRunMode(Motor.RunMode.RawPower);
-                    stateTelemetry.setValue("LUT SOTM (" + alliance + " " + side);
+                    stateTelemetry.setValue("LUT SOTM (" + " " + side);
                     updateTelemetryAll();
                 },
                 self -> {//used so that if it switches mode, it performs second block logic
@@ -222,7 +217,7 @@ public class Shooter extends SwitchedStateMachine {
                     MotionState motionState = motionStates.query();//query to keep for now
                     if(motionState != null) {
                         Pose robotPose = motionState.pose();
-                        Pose targetShootPose = getPose1(alliance, side);
+                        Pose targetShootPose = getPose1(side);
 
                             double[] solution = aimCalculator.targetPowersHeading(robotPose, motionState.velocity().toVector(), targetShootPose);
                             double targetVelocity = solution[0];
@@ -283,8 +278,8 @@ public class Shooter extends SwitchedStateMachine {
         //this final angle is intake-relative turret angle (what angle should the turret go to, assuming 0 is same dir as intake for the turret)
         return MathFunctions.normalizeAngle(deltaTheta + deltaTheta * AimCalculator.robotHeadingAimCorrectionFactor);
     }
-    public void lutSOTM(Alliance alliance, HiveTargetSide side){
-        switchTo(lutSOTMMode(alliance, side));
+    public void lutSOTM(HiveTargetSide side){
+        switchTo(lutSOTMMode(side));
     }
     public void setHood(double pos){
         hoodServo.set(pos);
@@ -292,14 +287,13 @@ public class Shooter extends SwitchedStateMachine {
 
     //two channels used: one for the target heading(to go to turret or save) & one for velocity status
     public Mode lutStaticMode(
-              Alliance alliance,
               HiveTargetSide side
         ){
         return entranceMode(
                 self -> {
                     shooterLeft.setRunMode(Motor.RunMode.VelocityControl);
                     shooterRight.setRunMode(Motor.RunMode.RawPower);
-                    stateTelemetry.setValue("LUT Static (" + alliance + " " + side);
+                    stateTelemetry.setValue("LUT Static (" + " " + side);
                     updateTelemetryAll();
                 },
                 self -> {
@@ -307,8 +301,8 @@ public class Shooter extends SwitchedStateMachine {
                     MotionState motionState = motionStates.query();
                     if(motionState != null) {
                         Pose robotPose = motionState.pose();
-                        Pose control1 = getPose1(alliance, side);
-                        Pose control2 = getPose2(alliance, side);
+                        Pose control1 = getPose1(side);
+                        Pose control2 = getPose2(side);
 
                         distanceFromGoal = MathUtils.clamp(
                                 (robotPose.distance(control1) + robotPose.distance(control2)) / 2.0,
@@ -334,8 +328,8 @@ public class Shooter extends SwitchedStateMachine {
         );
     }
 
-    public void lutStatic(Alliance alliance, HiveTargetSide side){
-        switchTo(lutStaticMode(alliance, side));
+    public void lutStatic(HiveTargetSide side){
+        switchTo(lutStaticMode(side));
     }
 
     @NonNull
@@ -439,20 +433,12 @@ public class Shooter extends SwitchedStateMachine {
         switchTo(off);
     }
 
-    public Pose getPose1(Alliance alliance, HiveTargetSide side){
-        if(alliance == Alliance.BLUE){
-            return side == HiveTargetSide.Right ? AIM_BLUE_RIGHT_1 : AIM_BLUE_LEFT_1;
-        } else{
-            return side == HiveTargetSide.Right ? AIM_RED_RIGHT_1 : AIM_RED_LEFT_1;
-        }
+    public Pose getPose1(HiveTargetSide side){
+        return side == HiveTargetSide.Right ? AIM_RIGHT_1 : AIM_LEFT_1;
     }
 
-    public Pose getPose2(Alliance alliance, HiveTargetSide side){
-        if(alliance == Alliance.BLUE){
-            return side == HiveTargetSide.Right ? AIM_BLUE_RIGHT_2 : AIM_BLUE_LEFT_2;
-        } else{
-            return side == HiveTargetSide.Right ? AIM_RED_RIGHT_2 : AIM_RED_LEFT_2;
-        }
+    public Pose getPose2(HiveTargetSide side){
+        return side == HiveTargetSide.Right ? AIM_RIGHT_2 : AIM_LEFT_2;
     }
 
     public double getVelocity(){//returns velocity in ticks/sec
