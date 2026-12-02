@@ -32,6 +32,7 @@ import dev.frozenmilk.dairy.mercurial.pedro.MercurialFollower;
 
 @Config
 public class Constants {
+    // Center of drivetrain should be the center
     public static double CENTER_TO_BACK_INCH = 153.175 / 25.4;
     public static double CENTER_TO_SIDE_INCH = 178.325 / 25.4;
     public static double CENTER_TO_FRONT_INCH = 299.0 / 25.4;

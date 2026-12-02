@@ -8,3 +8,15 @@ pluginManagement {
 
 include ':FtcRobotController'
 include ':TeamCode'
+
+includeBuild('Mercurial') {
+    dependencySubstitution {
+        substitute module('dev.frozenmilk.dairy:Mercurial') using project(':')
+    }
+}
+
+includeBuild('MercurialFTC') {
+    dependencySubstitution {
+        substitute module('dev.frozenmilk.dairy:MercurialFTC') using project(':')
+    }
+}

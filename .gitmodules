@@ -1,0 +1,6 @@
+[submodule "Mercurial"]
+	path = Mercurial
+	url = https://github.com/Leviticus-Robotics/Mercurial.git
+[submodule "MercurialFTC"]
+	path = MercurialFTC
+	url = https://github.com/Leviticus-Robotics/MercurialFTC.git

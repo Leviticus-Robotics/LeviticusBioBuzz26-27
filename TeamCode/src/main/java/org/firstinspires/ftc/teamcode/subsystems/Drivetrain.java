@@ -13,10 +13,12 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.constants.Constants;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
+import org.firstinspires.ftc.teamcode.hardware.pid.PoseDriveCalculator;
 import org.jetbrains.annotations.NotNull;
 import org.firstinspires.ftc.teamcode.localization.prediction.ControlInput;
 import org.firstinspires.ftc.teamcode.localization.pedro.FusionMecanumDrivetrain;
 
+import dev.frozenmilk.dairy.mercurial.Mercurial;
 import dev.frozenmilk.dairy.mercurial.continuations.Continuation;
 import dev.frozenmilk.dairy.mercurial.continuations.Continuations;
 import dev.frozenmilk.dairy.mercurial.environments.Reference;
@@ -38,6 +40,7 @@ public class Drivetrain extends SwitchedStateMachine {
     //check Mercuiral GitHub, most of the code the same, added timeouts for follow paths
     private final MercurialFollower follower;
     private final FusionMecanumDrivetrain innerDrivetrain;
+    private final PoseDriveCalculator poseDriveCalculator;
     private Channel<MotionState> motionStates = linkedSingleChannel();//handle localization input
     private Channel<DrivePowers> drivePowers = linkedSingleChannel();//handle drive inputs
     //linked single channel so that if the state machine stops, the channel closes automatically
@@ -47,6 +50,7 @@ public class Drivetrain extends SwitchedStateMachine {
     private Telemetry.Line endBreakLine;
     Mode idle;
     Mode robotCentric;
+
     public Drivetrain(Context ctx){
         this(ctx, new FusionMecanumDrivetrain(ctx.hardwareMap(), Constants.driveConfig));
     }
@@ -55,6 +59,7 @@ public class Drivetrain extends SwitchedStateMachine {
         if (drivetrain == null) throw new IllegalArgumentException("drivetrain is null");
         innerDrivetrain = drivetrain;
         follower = Constants.createFollower(drivetrain);
+        poseDriveCalculator = new PoseDriveCalculator();
         stateTelemetry = ctx.telemetry().addData("Drivetrain/State", "unknown");//can't use normal telemetry
         endBreakLine = ctx.telemetry().addLine("-----------------------");
         //enter idle mode when start
@@ -62,8 +67,6 @@ public class Drivetrain extends SwitchedStateMachine {
             follower.idle();
             stateTelemetry.setValue("idle");
         });
-
-
 
         robotCentric = mode(self -> {
             DrivePowers powers = drivePowers.poll();
@@ -121,6 +124,23 @@ public class Drivetrain extends SwitchedStateMachine {
     private Mode holdPoseMode(Pose pose){
         return holdPoseMode(null, pose);
         //starting time mark
+    }
+
+    private Mode pidMode(TimeMark timeMark, Pose pose, double targetPower) {
+        return mode(self -> {
+            stateTelemetry.setValue("pid mode (constant power)");
+            MotionState motionState = motionStates.poll();
+            if (motionState == null) return self;
+
+            DrivePowers powers = poseDriveCalculator.pid(motionState.pose(), pose, targetPower);
+            follower.manual(powers);
+            TimeMark newTimeMark = Mercurial.timeSource().markNow();
+            return pidMode(newTimeMark, pose, targetPower);
+        });
+    }
+
+    public void pid(Pose pose, double targetPower) {
+        switchTo(pidMode(null, pose, targetPower));
     }
 
     private Mode followPathMode(
@@ -190,8 +210,6 @@ public class Drivetrain extends SwitchedStateMachine {
         return followPathMode(null, holdEnd, new PathTracker(path), resultChannel, null, null);
     }
 
-
-
     private Mode followPathMode(boolean holdEnd, Path path, Channel<FollowResult> resultChannel, double timeoutSeconds) {
         Channel<FollowResult> timeoutChannel = null;
         Timer<FollowResult> timeoutTimer = null;
@@ -222,7 +240,6 @@ public class Drivetrain extends SwitchedStateMachine {
             return Continuations.<FollowResult>receive().receive(channel);
         });
     }
-
 
     @NonNull
     @Override
