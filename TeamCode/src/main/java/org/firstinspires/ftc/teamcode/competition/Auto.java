@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.competition;
 
+import static org.firstinspires.ftc.teamcode.constants.Constants.CENTER_TO_BACK_INCH;
+import static org.firstinspires.ftc.teamcode.constants.Constants.CENTER_TO_SIDE_INCH;
+import static org.firstinspires.ftc.teamcode.constants.Constants.GAME_FIELD_LENGTH_INCH;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.*;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuation.Builder;
 
@@ -8,6 +11,7 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.math.Pose;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.hardware.pid.PoseDriveCalculator;
@@ -19,13 +23,35 @@ import dev.frozenmilk.dairy.mercurial.ftc.MercurialFTC;
 
 @Config
 public class Auto {
+    public static final MercurialFTC.RegisterableProgram redAuto = auto(Alliance.RED, HiveTargetSide.Right)
+            .withName("Red Solo Auto")
+            .withGroup("Competition");
+
+    public static final MercurialFTC.RegisterableProgram blueAuto = auto(Alliance.BLUE, HiveTargetSide.Right)
+            .withName("Blue Solo Auto")
+            .withGroup("Competition");
 
     public static double transferTargetVelocity = 2000;
     public static double shootingTolerance = 50;//ticks per second
     public static double turretToleranceRad = Math.toRadians(5);
-    public static MercurialFTC.RegisterableProgram auto(Pose startPose, Alliance alliance, HiveTargetSide startSide) {
+    public static Pose startPose = new Pose(7, 14, Math.toRadians(-90));
+
+    private static Telemetry.Item poseTelemetry;
+    private static Telemetry.Item velocityTelemetry;
+
+    public static MercurialFTC.RegisterableProgram auto(Alliance alliance, HiveTargetSide startSide) {
         return MercurialFTC.autonomous(ctx -> {
             RobotAutonomous r = new RobotAutonomous(ctx, startSide, alliance);
+
+            poseTelemetry = ctx.telemetry().addData("Drivetrain/Pose", "unknown");
+            velocityTelemetry = ctx.telemetry().addData("Drivetrain/Velocity", "unknown");
+
+            loop(
+                    sequence(
+                            exec(() -> poseTelemetry.setValue(r.localizer.pose())),
+                            exec(() -> velocityTelemetry.setValue(r.localizer.velocity()))
+                    )
+            ).spawnable().spawnLink();
 
             //reset pose & turret & encoder
             expression((scope, _self) -> {
@@ -45,14 +71,14 @@ public class Auto {
 
             expression((scope, self) -> {
                 Reference.B shotRequested = scope.b(() -> false);
-                Reference.B gateOpenCommanded = scope.b(() -> false);
-                Reference.B feedStarted = scope.b(() -> false);
 
-                return deadline(
-                        autoRoute(r, shotRequested),
-                        shooterVelocityLoop(r, shotRequested),
-                        feedingLoop(r, shotRequested, gateOpenCommanded, feedStarted)
-                );
+                return exec(() -> {
+                        r.shooter.lutStatic(alliance, r.hiveSideHelper.getSide());
+                        r.turret.setTrackingMode(false);
+                }).then(parallel(
+                        pathing(r, shotRequested),
+                        shooterVelocityLoop(r, shotRequested)
+                ));
             }).spawnable().spawnLink();
 
             ctx.dropToScheduler();
@@ -60,22 +86,21 @@ public class Auto {
         });
     }
 
-    private static Builder<?> autoRoute(
-            RobotAutonomous r, Reference.B shotRequested) {
-        PoseDriveCalculator calculator = new PoseDriveCalculator();
-        PoseFactory poses = PoseFactory.degrees();
-        Pose startPose = poses.of(7, 14, -90);
-
+    private static Builder<?> pathing(RobotAutonomous r, Reference.B shotRequested) {
         return sequence(
-                exec(() -> shotRequested.set(true)),
-                waitUntil(() -> r.ballCounter.totalBalls() == 0),
-                exec(() -> r.drivetrain.pid(new Pose(startPose.x(), 0), 0.5)),
-                waitUntil(() -> r.localizer.velocity().linSpeed() < 5)
+                shoot(r, shotRequested),
+                exec(() -> r.intake.fixedPower(0.8)),
+                waitFor.bind(seconds(0.5)),
+                exec(() -> r.drivetrain.pid(new Pose(
+                        startPose.x(), 0, startPose.heading()
+                ), 0.5)),
+                waitFor.bind(seconds(0.3)),
+                waitUntil(() -> r.localizer.velocity().linSpeed() < 2),
+                exec(() -> r.drivetrain.idle())
         );
     }
 
-    private static Builder<?> shooterVelocityLoop(
-            RobotAutonomous r, Reference.B shotRequested) {
+    private static Builder<?> shooterVelocityLoop(RobotAutonomous r, Reference.B shotRequested) {
         return loop(exec(() -> {
             boolean useDefaultVelocity = !shotRequested.get()
                     && r.ballCounter.totalBalls() <= 1
@@ -85,34 +110,24 @@ public class Auto {
         }));
     }
 
-    private static Builder<?> feedingLoop(
-            RobotAutonomous r,
-            Reference.B shotRequested,
-            Reference.B gateOpenCommanded,
-            Reference.B feedStarted) {
-        return loop(sequence(
-                ifThen(
-                        () -> shotRequested.get()
-                                && !gateOpenCommanded.get()
-                                && !feedStarted.get()
-                                && r.shooter.isAtShootingTargetVelocity(shootingTolerance)
-                                && r.turret.isAtAngle(turretToleranceRad)
-                                && r.shooter.isValidShootPosition(r.hiveSideHelper.getSide()),
-                        exec(() -> {
-                            gateOpenCommanded.set(true);
-                            r.transferGate.setOpen();
-                        }).then(waitFor.bind(seconds(0.20)))
+    private static Builder<?> shoot(RobotAutonomous r, Reference.B shotRequested) {
+        return sequence(
+                exec(() -> shotRequested.set(true)),
+                waitUntil(() -> r.shooter.isAtShootingTargetVelocity(shootingTolerance)),
+                exec(() -> r.transferGate.setOpen()),
+                waitFor.bind(seconds(0.1)),
+                exec(() -> {
+                    r.transfer.fixedVelocity(transferTargetVelocity);
+                    r.intake.fixedPower(1);
+                }),
+                race(
+                        waitFor.bind(seconds(0.5)),
+                        waitUntil(() -> r.ballCounter.noBalls())
                 ),
-                ifThen(
-                        () -> shotRequested.get()
-                                && gateOpenCommanded.get()
-                                && !feedStarted.get(),
-                        exec(() -> {
-                            feedStarted.set(true);
-                            r.transfer.fixedVelocity(transferTargetVelocity);
-                            r.intake.fixedPower(1);
-                        })
-                )
-        ));
+                exec(() -> {
+                    r.transfer.off();
+                    r.intake.off();
+                })
+        );
     }
 }

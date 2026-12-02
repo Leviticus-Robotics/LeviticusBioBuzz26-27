@@ -64,9 +64,10 @@ public class Drivetrain extends SwitchedStateMachine {
         stateTelemetry = ctx.telemetry().addData("Drivetrain/State", "unknown");//can't use normal telemetry
         endBreakLine = ctx.telemetry().addLine("-----------------------");
         //enter idle mode when start
-        idle = entranceMode(from -> {
+        idle = mode(self -> {
             follower.idle();
             stateTelemetry.setValue("idle");
+            return self;
         });
 
         robotCentric = mode(self -> {
