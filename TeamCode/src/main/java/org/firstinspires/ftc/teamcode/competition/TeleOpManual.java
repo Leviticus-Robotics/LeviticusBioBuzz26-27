@@ -65,6 +65,9 @@ public class TeleOpManual {
     public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, Alliance alliance, HiveTargetSide startSide) {
 
         return MercurialFTC.teleop(ctx -> {
+                    Telemetry.Item readyToStart = ctx.telemetry().addData(
+                            "Setup", "not yet"
+                    );
                     Telemetry.Line instructions1 = ctx.telemetry().addLine(
                             "Left bumper hold: ball shooting");
                     Telemetry.Line instructions2 = ctx.telemetry().addLine(
