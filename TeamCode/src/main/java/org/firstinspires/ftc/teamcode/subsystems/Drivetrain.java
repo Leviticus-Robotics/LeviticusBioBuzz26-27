@@ -108,6 +108,10 @@ public class Drivetrain extends SwitchedStateMachine {
 
     // public api
 
+    public FusionMecanumDrivetrain getInnerDrivetrain() {
+        return innerDrivetrain;
+    }
+
     public void sendPowers(DrivePowers powers) {
         drivePowers.send(powers);
     }
