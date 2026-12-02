@@ -34,7 +34,7 @@ public class Transfer extends MotorSubsystem {
     private Telemetry.Item extraStateTelemetry;
     private Telemetry.Item transferPowerTelemetry;
     private Telemetry.Line endBreakLine;
-
+    private static final long CACHE_DURATION_TRANSFER = 30_000_000L;
 
     public Transfer(Context ctx){
         startLine = ctx.telemetry().addLine("Transfer");
@@ -46,6 +46,8 @@ public class Transfer extends MotorSubsystem {
         motor = new MotorEx(ctx.hardwareMap(), ConfigNames.transfer);
         motor.motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         motor.setInverted(false);
+        motor.setCachingTolerance(0);
+        setCachingTime(CACHE_DURATION_TRANSFER);
         if(usePIDCoefficients){
             motor.setVeloCoefficients(pidCoefficients[0], pidCoefficients[1], pidCoefficients[2]);
         }
@@ -100,14 +102,14 @@ public class Transfer extends MotorSubsystem {
                 if(shouldTransferContinue()){
                     if(velocityRun) {
                         double voltage = currentVoltage > 0 && useVoltageCompensation() ? currentVoltage : MotorEx.REFERENCE_VOLTAGE;
-                        motor.set(target, voltage);
+                        setVelocity(target, voltage);
                     } else{
-                        motor.set(target);
+                       setPower(target);
                     }
                     extraStateTelemetry.setValue(detectionDelayStated ? "Detected. Finishing Transfer" : "Transfer on");
                 }
                 else {
-                    motor.set(0);
+                    setPower(0);
                     extraStateTelemetry.setValue("Transfer Wait");
                 }
                 transferPowerTelemetry.setValue(motor.get());
@@ -145,6 +147,8 @@ public class Transfer extends MotorSubsystem {
         }//wait X seconds after first ball detection before turning off transfer motors
         return !detectionDelayStated || detectionTimer.milliseconds() < POST_DETECTION_WAIT_MS;
     }
+
+
 
 
 }

@@ -43,7 +43,7 @@ public class Shooter extends SwitchedStateMachine {
     public MotorEx shooterRight; // motor wire is right
     ServoEx hoodServo;
     Channel<MotionState> motionStates = linkedSingleChannel();
-    public static double[] pidCoefficients = new double[] {0.0035, 0.0, 0.0};
+    public static double[] pidCoefficients = new double[] {0.004, 0.0, 0.0};
     public static double[] feedforwardCoefficients = new double[]{0.0325, 0.00037090, 0};
     public static boolean usePIDCoefficients = true;
     public static boolean useFeedforwardCoefficients = true;
@@ -54,14 +54,14 @@ public class Shooter extends SwitchedStateMachine {
 //    public static boolean DIRECTION_REVERSE = false;
     public static Pose OFFSET_1;
     public static double INTERVAL = 0;//inch
-    public static Pose AIM_BLUE_LEFT_1= new Pose(GAME_FIELD_LENGTH_INCH - 56 - INTERVAL, 53);
-    public static Pose AIM_BLUE_LEFT_2 = new Pose(GAME_FIELD_LENGTH_INCH - 56 + INTERVAL, 53);
-    public static Pose AIM_BLUE_RIGHT_1 = new Pose(GAME_FIELD_LENGTH_INCH - 56 - INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
-    public static Pose AIM_BLUE_RIGHT_2 =  new Pose(GAME_FIELD_LENGTH_INCH - 56 + INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
-    public static Pose AIM_RED_LEFT_1= new Pose(56 - INTERVAL, GAME_FIELD_LENGTH_INCH-53);
-    public static Pose AIM_RED_LEFT_2 = new Pose( 56 + INTERVAL, GAME_FIELD_LENGTH_INCH -53);
-    public static Pose AIM_RED_RIGHT_1 = new Pose( 56 - INTERVAL, 53);
-    public static Pose AIM_RED_RIGHT_2 = new Pose(56 + INTERVAL, 53);
+    public static Pose AIM_BLUE_LEFT_1= new Pose(GAME_FIELD_LENGTH_INCH - 57.5 - INTERVAL, 53);
+    public static Pose AIM_BLUE_LEFT_2 = new Pose(GAME_FIELD_LENGTH_INCH - 57.5 + INTERVAL, 53);
+    public static Pose AIM_BLUE_RIGHT_1 = new Pose(GAME_FIELD_LENGTH_INCH - 57.5 - INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
+    public static Pose AIM_BLUE_RIGHT_2 =  new Pose(GAME_FIELD_LENGTH_INCH - 57.5 + INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
+    public static Pose AIM_RED_LEFT_1= new Pose(57.5 - INTERVAL, GAME_FIELD_LENGTH_INCH-53);
+    public static Pose AIM_RED_LEFT_2 = new Pose( 57.5 + INTERVAL, GAME_FIELD_LENGTH_INCH -53);
+    public static Pose AIM_RED_RIGHT_1 = new Pose( 57.5 - INTERVAL, 53);
+    public static Pose AIM_RED_RIGHT_2 = new Pose(57.5 + INTERVAL, 53);
     public double currentVoltage;
     private double currentTargetVelocity;//velocity that is currently being sent to the motors
     private double shootingTargetVelocity;//desired velocity for shooting (not default velocity)
@@ -82,6 +82,10 @@ public class Shooter extends SwitchedStateMachine {
     public static double angle1Rad;
     public static double deltaY;
     public static double deltaX;
+    //handle cache here
+
+    public static final long CACHE_DURATION_NANOS = 15_000_000L;
+    private long nextNanos = System.nanoTime();
 
     public Shooter(Context ctx){
         startLine = ctx.telemetry().addLine("Shooter");
@@ -106,6 +110,8 @@ public class Shooter extends SwitchedStateMachine {
         if(useFeedforwardCoefficients){
             shooterLeft.setFeedforwardCoefficients(feedforwardCoefficients[0], feedforwardCoefficients[1], feedforwardCoefficients[2]);
         }
+        shooterLeft.setCachingTolerance(0);
+        shooterRight.setCachingTolerance(0);
 
         //only left needs encoder, right sets to the same ouptut
 
@@ -338,12 +344,18 @@ public class Shooter extends SwitchedStateMachine {
         return off;
     }
 
+
     private void setShooter(double currentTargetVelocity){
-        shooterLeft.set(
-                currentTargetVelocity,
-                currentVoltage > 0 ? currentVoltage : MotorEx.REFERENCE_VOLTAGE
-        );
-        shooterRight.setPower(shooterLeft.recentOutput);
+        //handle caching here instead of in the motor
+        long now = System.nanoTime();
+        if (now >= nextNanos) {
+            shooterLeft.set(
+                    currentTargetVelocity,
+                    currentVoltage > 0 ? currentVoltage : MotorEx.REFERENCE_VOLTAGE
+            );
+            shooterRight.setPowerUncached(shooterLeft.getLastPower());
+            nextNanos = System.nanoTime() + CACHE_DURATION_NANOS;
+        }
 
     }
     private Mode fixedVelocityMode(double targetVelocity, double hoodPosition){
@@ -444,11 +456,14 @@ public class Shooter extends SwitchedStateMachine {
     }
 
     public double getVelocity(){//returns velocity in ticks/sec
-        return shooterLeft.getVelocity();//need to check that this method works correctly
+        return shooterLeft.getCorrectedVelocity();//need to check that this method works correctly
     }
 
     public double getError(double targetVelocity){//keep sign here
         return getVelocity() - targetVelocity;
+    }
+    public double getError(){//keep sign here
+        return getVelocity() - shootingTargetVelocity;
     }
 
     public void updateVoltage(double voltage){

@@ -57,7 +57,7 @@ public class Turret extends SwitchedStateMachine {
     public static Angle TURRET_CENTER_ANGLE = Angle.fromRadians(-Math.PI).wrap();
 
     public static Angle TURRET_HALF_TRAVEL = Angle.fromRadians(173.0 * Math.PI / 180.0);
-    public static double TURRET_OFFSET_SERVO_DELTA = -0.05;
+    public static double TURRET_OFFSET_SERVO_DELTA = 0;
 
     //goes -120 and +120 from the servo center
 //    public static Range angleRange = new Range(
@@ -74,7 +74,7 @@ public class Turret extends SwitchedStateMachine {
     private Angle incrementalAngle = new Angle();
     private Angle rawIncrementalAngle = new Angle();
     public Angle targetTurretAngle; // current turret angle from turret frame
-    public static boolean SERVO_LEFT_INVERTED = false;
+    public static boolean SERVO_LEFT_INVERTED = true;
     public static boolean SERVO_RIGHT_INVERTED = false;
 
     Mode turnOffServos;
