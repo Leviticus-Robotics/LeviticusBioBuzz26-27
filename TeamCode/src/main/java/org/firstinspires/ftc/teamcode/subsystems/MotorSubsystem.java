@@ -49,7 +49,7 @@ public abstract class MotorSubsystem extends SwitchedStateMachine{
                 self -> {
                     modeTelemtry.setValue("Fixed Power (" + power + ")");
                     motor.setRunMode(MotorEx.RunMode.RawPower);
-                    motor.set(power);
+                    motor.setPower(power);
                     return self;
                 }
         );

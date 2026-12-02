@@ -116,7 +116,7 @@ public class TurretTesting {
                     exec(() -> {
                         absoluteCorrectEncoder.setValue(turret.currentAbsolutePosition().toDegrees());
                         incrementalCorrectEncoder.setValue(turret.currentIncrementalPosition().toDegrees());
-                        servoSetPosition.setValue(turret.servoLeft.get());
+                        servoSetPosition.setValue(turret.servoRight.get());
 
                     })
             ).spawnable().spawnLink();

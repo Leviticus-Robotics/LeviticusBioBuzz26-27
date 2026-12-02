@@ -14,7 +14,7 @@ public class CachedMotor {
     private DcMotorSimple.Direction direction;
 
 
-    private static final long CACHE_DURATION_NANOS = 40_000_000L;
+    private static final long CACHE_DURATION_NANOS = 20_000_000L;
     private long nextNanos = System.nanoTime();
     public CachedMotor(DcMotorEx motor, double powerThreshold) {
         this.motor = motor;

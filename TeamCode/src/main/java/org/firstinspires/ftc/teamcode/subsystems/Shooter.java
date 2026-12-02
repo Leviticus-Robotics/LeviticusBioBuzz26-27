@@ -43,7 +43,7 @@ public class Shooter extends SwitchedStateMachine {
     public MotorEx shooterRight; // motor wire is right
     ServoEx hoodServo;
     Channel<MotionState> motionStates = linkedSingleChannel();
-    public static double[] pidCoefficients = new double[] {0.003, 0.0, 0.0};
+    public static double[] pidCoefficients = new double[] {0.0035, 0.0, 0.0};
     public static double[] feedforwardCoefficients = new double[]{0.0325, 0.00037090, 0};
     public static boolean usePIDCoefficients = true;
     public static boolean useFeedforwardCoefficients = true;
@@ -53,7 +53,7 @@ public class Shooter extends SwitchedStateMachine {
 
 //    public static boolean DIRECTION_REVERSE = false;
     public static Pose OFFSET_1;
-    public static double INTERVAL = 3;//inch
+    public static double INTERVAL = 0;//inch
     public static Pose AIM_BLUE_LEFT_1= new Pose(GAME_FIELD_LENGTH_INCH - 56 - INTERVAL, 53);
     public static Pose AIM_BLUE_LEFT_2 = new Pose(GAME_FIELD_LENGTH_INCH - 56 + INTERVAL, 53);
     public static Pose AIM_BLUE_RIGHT_1 = new Pose(GAME_FIELD_LENGTH_INCH - 56 - INTERVAL, GAME_FIELD_LENGTH_INCH - 53);
@@ -129,7 +129,7 @@ public class Shooter extends SwitchedStateMachine {
         public InterpLUT distToKCorrection;
         public InterpLUT distToHoodPos;
         public static double[] distances =           new double[]{20,   30,   40,   50,   60,   70,  80};
-        public static double[] velocities =          new double[]{1400, 1420, 1450, 1470, 1500, 1540, 1600};
+        public static double[] velocities =          new double[]{1400, 1420, 1440, 1480, 1520, 1550, 1600};
         public static double[] velCorrectionFactor = new double[]{0.4, 0.5, 0.6,  0.54, 0.85, 0.9,  0.96}; // take time in the air and then subtract a bit
         public static double[] hoodPositions =       new double[]{0.5, 0.5,  0.5,  0.5,  0.5, 0.5,  0.5};
         public static int iterations = 10;
