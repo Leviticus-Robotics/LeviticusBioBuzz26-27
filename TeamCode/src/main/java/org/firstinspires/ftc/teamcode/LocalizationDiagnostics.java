@@ -7,7 +7,6 @@ import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.constants.Constants;
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.localization.prediction.ControlInput;
 import org.firstinspires.ftc.teamcode.localization.pedro.FusedLocalizer;
 import org.firstinspires.ftc.teamcode.localization.pedro.PredictiveLocalizer;
@@ -30,11 +29,11 @@ public final class LocalizationDiagnostics {
     public static double slowMultiplier = 0.4;
     public static double predictionHorizonSeconds = 0.08;
 
-    public static final RegisterableProgram localizationDiagnostics = diagnostic(new Pose(0, 0), Alliance.RED)
+    public static final RegisterableProgram localizationDiagnostics = diagnostic(new Pose(0, 0))
             .withName("Localization Diagnostics")
             .withGroup("Testing");
 
-    public static RegisterableProgram diagnostic(Pose startPose, Alliance alliance) {
+    public static RegisterableProgram diagnostic(Pose startPose) {
         return MercurialFTC.teleop(ctx -> {
             Telemetry telemetry = new MultipleTelemetry(
                     ctx.telemetry(), FtcDashboard.getInstance().getTelemetry());

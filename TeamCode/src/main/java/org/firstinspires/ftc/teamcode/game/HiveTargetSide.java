@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.game;
 
-/** Left and Right are defined from the POV of the red/blue driver areas **/
+/** Hive tilt as seen from the alliance's driver station, facing the field. */
 public enum HiveTargetSide {
     Left,
     Right

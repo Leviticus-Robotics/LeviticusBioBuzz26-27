@@ -13,7 +13,6 @@ import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.math.Pose;
 
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 
 import dev.frozenmilk.dairy.mercurial.ftc.GamepadD;
@@ -30,13 +29,13 @@ public class ShooterTuningTeleOp {
 
 
 
-    public static final MercurialFTC.RegisterableProgram ShooterTesting = teleOp(new Pose(0, 0), Alliance.RED, HiveTargetSide.Left)
+    public static final MercurialFTC.RegisterableProgram ShooterTesting = teleOp(new Pose(0, 0), HiveTargetSide.Left)
             .withName("Shooter Test")
             .withGroup("Testing");
 
-    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, Alliance alliance, HiveTargetSide startSide) {
+    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, HiveTargetSide startSide) {
         return MercurialFTC.teleop(ctx -> {
-                    RobotShooterTuning r = new RobotShooterTuning(ctx, alliance, startSide);
+                    RobotShooterTuning r = new RobotShooterTuning(ctx, startSide);
 //                    r.localizer.setPose(startPose);
 //
 //                    Spawnable<?> resetTurretEncoderProgram = expression((scope, self) -> {

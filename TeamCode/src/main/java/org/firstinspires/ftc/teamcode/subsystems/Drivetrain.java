@@ -11,12 +11,13 @@ import com.pedropathing.paths.PathTracker;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.constants.Constants;
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.hardware.pid.PoseDriveCalculator;
 import org.jetbrains.annotations.NotNull;
 import org.firstinspires.ftc.teamcode.localization.prediction.ControlInput;
 import org.firstinspires.ftc.teamcode.localization.pedro.FusionMecanumDrivetrain;
+
+import java.util.function.Supplier;
 
 import dev.frozenmilk.dairy.mercurial.Mercurial;
 import dev.frozenmilk.dairy.mercurial.continuations.Continuation;
@@ -150,11 +151,15 @@ public class Drivetrain extends SwitchedStateMachine {
     }
 
     public Continuation.Builder<FollowResult> followPathSync(Path path, boolean holdEnd) {
+        return followPathSync(() -> path, holdEnd);
+    }
+
+    public Continuation.Builder<FollowResult> followPathSync(Supplier<Path> path, boolean holdEnd) {
         return expression((scope, self) -> {
             // local channel variable
             Reference.O<Channel<FollowResult>> channel = scope.o(Channel::single);
             // run async
-            scope.runExec(() -> followPathAsync(path, holdEnd, channel.get()));
+            scope.runExec(() -> followPathAsync(path.get(), holdEnd, channel.get()));
 
             // wait for a response
             return Continuations.<FollowResult>receive().receive(channel);

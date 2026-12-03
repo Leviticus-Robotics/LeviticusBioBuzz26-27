@@ -5,7 +5,6 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.lynx.LynxModule;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.sensor.HiveSideHelper;
 import org.firstinspires.ftc.teamcode.sensor.TurretEncoder;
@@ -48,10 +47,9 @@ public class RobotShooterTuning {
     public static double TURRET_TEST_POSITION = 0.5;
     public static boolean useBulkReading = false;
     public static double targetHoodPos = 0.6;
-    Alliance alliance;
     List<LynxModule> allHubs;
     public boolean TURRET_SYNCED = false;
-    public RobotShooterTuning(Context ctx, Alliance alliance, HiveTargetSide startSide){
+    public RobotShooterTuning(Context ctx, HiveTargetSide startSide){
 
         if(useBulkReading){
             allHubs = ctx.hardwareMap().getAll(LynxModule.class);
@@ -186,7 +184,7 @@ public class RobotShooterTuning {
         shooter.fixedVelocity(targetVelocity, true);
     }
     public void testDistLUT(){
-        shooter.lutStatic(alliance, sideMachine.getSide());
+        shooter.lutStatic(sideMachine.getSide());
     }
 
     public static double hoodTestPosition = 0.5;

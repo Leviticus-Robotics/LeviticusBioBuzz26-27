@@ -49,6 +49,7 @@ public class FlowerWedge extends SwitchedStateMachine {
             isDown = true;
         });
     }
+
     @NonNull
     @Override
     protected Mode init(){
@@ -77,7 +78,5 @@ public class FlowerWedge extends SwitchedStateMachine {
     public double getPrevPosition(){
         return servo.getRawPosition();
     }
-
-
 }
 

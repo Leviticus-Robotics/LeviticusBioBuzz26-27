@@ -11,7 +11,6 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.helper.AngleHelper;
 import org.firstinspires.ftc.teamcode.constants.Constants;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
@@ -185,12 +184,12 @@ public class RobotCombined {
 
     //assumes we already have balls
     //doesn't check any conditions for criteria for shooting
-    private Continuation.Builder<?> assistedShootSequence(Alliance alliance, HiveTargetSide side){
+    private Continuation.Builder<?> assistedShootSequence(HiveTargetSide side){
         return sequence(
                 //start the shooter in default shooting mode, but still calculate w/ lutSOTM
                 exec(() -> {
                     activeBehavior = ActiveBehavior.ASSISTED_WAITING;
-                    shooter.lutSOTM(alliance, side);
+                    shooter.lutSOTM(side);
                     shooter.setUseDefaultVelocity(true);
                 }),
                 //going to assume we have balls to shoot
@@ -212,7 +211,7 @@ public class RobotCombined {
     //does full cycle autonomously
     //assumes transfer gate already closed
     //doesnt autodrive though
-    private Continuation.Builder<?> automaticCycle(Alliance alliance, HiveTargetSide side, double waitBallsTimeout){
+    private Continuation.Builder<?> automaticCycle(HiveTargetSide side, double waitBallsTimeout){
         return sequence(
             exec(() -> {
                 activeBehavior = ActiveBehavior.AUTOMATIC_COLLECTING;
@@ -220,7 +219,7 @@ public class RobotCombined {
                 intake.runPowerTillDetection(1.0);
                 transfer.runPowerTillDetection(1.0);
 
-                shooter.lutSOTM(alliance, side);
+                shooter.lutSOTM(side);
                 shooter.setUseDefaultVelocity(transfer.numBallsDetected() == 0);
             }),
             waitForXBallsOrTimeout(4, waitBallsTimeout),
@@ -239,8 +238,8 @@ public class RobotCombined {
         );
     }
 
-    private Continuation.Builder<?> automaticMode(Alliance alliance, HiveTargetSide side, double waitBallsTimeout, boolean repeat){
-        Continuation.Builder<?> cycle = automaticCycle(alliance, side, waitBallsTimeout);
+    private Continuation.Builder<?> automaticMode(HiveTargetSide side, double waitBallsTimeout, boolean repeat){
+        Continuation.Builder<?> cycle = automaticCycle(side, waitBallsTimeout);
         return repeat ? loop(cycle)
                 : sequence(cycle, exec(() -> activeBehavior = ActiveBehavior.NONE));
     }
@@ -318,20 +317,20 @@ public class RobotCombined {
 
 
 
-    public void startAssistedShoot(Alliance alliance, HiveTargetSide side){
+    public void startAssistedShoot(HiveTargetSide side){
         cancelActiveProcesses();
         prepareFeed();
         activeBehavior = ActiveBehavior.ASSISTED_WAITING;
-        activeFiber = assistedShootSequence(alliance, side)
+        activeFiber = assistedShootSequence(side)
                 .spawnable()
                 .spawnLink();
     }
 
-    public void startAutomatic(Alliance alliance, HiveTargetSide side, double timeout, boolean repeat){
+    public void startAutomatic(HiveTargetSide side, double timeout, boolean repeat){
         cancelActiveProcesses();
         prepareFeed();
         activeBehavior = ActiveBehavior.AUTOMATIC_COLLECTING;
-        activeFiber = automaticMode(alliance, side, timeout, repeat)
+        activeFiber = automaticMode(side, timeout, repeat)
                 .spawnable()
                 .spawnLink();
     }
@@ -361,7 +360,7 @@ public class RobotCombined {
             shooter.setUseDefaultVelocity(transfer.numBallsDetected() == 0);
         }
     }
-    public void handleTransferGateTrigger(Alliance alliance, HiveTargetSide side, boolean manualIntakeActive) {
+    public void handleTransferGateTrigger(HiveTargetSide side, boolean manualIntakeActive) {
         //Case 1: Driver manually operating intake/transfer and gate button pressed
         if (activeBehavior == ActiveBehavior.DIRECT_MANUAL){
             if (manualIntakeActive && !gateOpenCommanded) {
@@ -372,7 +371,7 @@ public class RobotCombined {
 
         //Case 2: Start assisted shooting from idle
         if(activeBehavior == ActiveBehavior.NONE){
-            startAssistedShoot(alliance, side);
+            startAssistedShoot(side);
             return;
         }
 

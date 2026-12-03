@@ -15,7 +15,6 @@ import android.hardware.Sensor;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
-import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.constants.Constants;
@@ -48,10 +47,10 @@ import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 
 @Config
 public class TeleOpManual {
-    public static final MercurialFTC.RegisterableProgram red1 = teleOp(new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0)), Alliance.RED, HiveTargetSide.Right)
+    public static final MercurialFTC.RegisterableProgram red1 = teleOp(Alliance.RED, HiveTargetSide.Right)
             .withName("TeleOp Red Manual")
             .withGroup("Competition");
-    public static final MercurialFTC.RegisterableProgram blue1 = teleOp(new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.PI), Alliance.BLUE, HiveTargetSide.Left)
+    public static final MercurialFTC.RegisterableProgram blue1 = teleOp(Alliance.BLUE, HiveTargetSide.Right)
             .withName("TeleOp Blue Manual")
             .withGroup("Competition");
     public static double fixedIntakePower = 1;
@@ -62,7 +61,7 @@ public class TeleOpManual {
     public static double turretToleranceRad = Math.toRadians(5);
     public static double turningSensitivityMultiplier = 1.0;
 
-    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, Alliance alliance, HiveTargetSide startSide) {
+    public static MercurialFTC.RegisterableProgram teleOp(Alliance alliance, HiveTargetSide startSide) {
 
         return MercurialFTC.teleop(ctx -> {
                     Telemetry.Line instructions1 = ctx.telemetry().addLine(
@@ -85,7 +84,7 @@ public class TeleOpManual {
                     Drivetrain drivetrain = new Drivetrain(ctx);
                     VoltageMonitor voltageMonitor = new VoltageMonitor(ctx);
                     MercurialLocalizer localizer = new MercurialLocalizer(Constants.createLocalizer(ctx.hardwareMap()));
-                    localizer.setPose(startPose);
+                    localizer.setPose(CLOSE_RIGHT);
                     Turret turret = new Turret(ctx, true);
                     TurretEncoder turretEncoder = new TurretEncoder(ctx);
                     Shooter shooter = new Shooter(ctx);
@@ -249,7 +248,7 @@ public class TeleOpManual {
                     hiveSideHelper.addHandler(event -> {
                         hiveTargetSideTelemetry.setValue(event);
                         if(ctx.inLoop()) {
-                            shooter.lutStatic(alliance, hiveSideHelper.getSide());
+                            shooter.lutStatic(event);
                         }
                         return EventManager.EventHandled.ok();
                     });
@@ -355,13 +354,13 @@ public class TeleOpManual {
                     EventManager.Handler<GamepadD.Delta> resetPoseHandler =
                             GamepadD.gamepad1Handler(event -> {
                                 if(event.squareWasPressed()){
-                                    localizer.setPose(alliance == Alliance.BLUE ? BLUE_ALLIANCE_FAR_LEFT : RED_ALLIANCE_FAR_LEFT);
+                                    localizer.setPose(FAR_LEFT);
                                 } else if(event.triangleWasPressed()){
-                                    localizer.setPose(alliance == Alliance.BLUE ? BLUE_ALLIANCE_FAR_RIGHT : RED_ALLIANCE_FAR_RIGHT);
+                                    localizer.setPose(FAR_RIGHT);
                                 } else if(event.crossWasPressed()){
-                                    localizer.setPose(alliance == Alliance.BLUE ? BLUE_ALLIANCE_CLOSE_LEFT : RED_ALLIANCE_CLOSE_LEFT);
+                                    localizer.setPose(CLOSE_LEFT);
                                 } else if(event.circleWasPressed()){
-                                    localizer.setPose(alliance == Alliance.BLUE ? BLUE_ALLIANCE_CLOSE_RIGHT : RED_ALLIANCE_CLOSE_RIGHT);
+                                    localizer.setPose(CLOSE_RIGHT);
                                 }
                                 return EventManager.EventHandled.ok();
                             }
@@ -412,7 +411,7 @@ public class TeleOpManual {
 
 
                     //remove telemetry
-                    shooter.lutStatic(alliance, startSide);
+                    shooter.lutStatic(hiveSideHelper.getSide());
 
                     ctx.telemetry().removeLine(instructions1);
                     ctx.telemetry().removeLine(instructions2);
@@ -432,20 +431,6 @@ public class TeleOpManual {
                     ctx.gamepadD().addHandler(resetPoseHandler);
                     ctx.gamepadD().addHandler(shootingSideHandler);
                     ctx.gamepadD().addHandler(turretTrimhandler);
-
-                    loop(
-                            sequence(
-                                ifThen(
-                                        ()-> localizer.pose().y() >= 141.5 / 2.0 && alliance == Alliance.BLUE
-                                                || localizer.pose().y() < 141.5/2.0 && alliance == Alliance.RED,
-                                        exec(() -> hiveSideHelper.setSide(HiveTargetSide.Right)),
-                                        exec(()-> hiveSideHelper.setSide(HiveTargetSide.Left))
-                                ),
-                                waitFor.bind(seconds(0.10))
-                            )
-                    ).spawnable().spawnLink();
-
-
 
                    loop(
                            //handles the shooter default velocity to turn off default if more than 1 ball, doing assisted shooting, or open gate
