@@ -92,9 +92,6 @@ public class Shooter extends SwitchedStateMachine {
     public void fixedVelocity(Option<Double> velocity, Option<Double> hood) {
         Objects.requireNonNull(velocity, "velocity");
         Objects.requireNonNull(hood, "hood");
-        if (!validTargets(velocity.unwrapOr(DEFAULT_VELOCITY), hood.unwrapOr(DEFAULT_HOOD))) {
-            throw new IllegalArgumentException("Invalid flywheel velocity or hood position");
-        }
         switchTo(fixedVelocityMode("Fixed velocity", velocity, hood));
     }
 
@@ -152,9 +149,8 @@ public class Shooter extends SwitchedStateMachine {
     }
 
     private void applyTargets(double velocity, double hood) {
-        double targetVelocity = validTargets(velocity, hood) ? velocity : 0;
-        boolean stopping = targetVelocity == 0 && currentTargetVelocity != 0;
-        currentTargetVelocity = targetVelocity;
+        boolean stopping = velocity == 0 && currentTargetVelocity != 0;
+        currentTargetVelocity = velocity;
         long now = System.nanoTime();
         if (stopping || now - nextMotorUpdateNanos >= 0) {
             if (currentTargetVelocity == 0) {
@@ -176,10 +172,6 @@ public class Shooter extends SwitchedStateMachine {
         if (Double.isFinite(position)) {
             hoodServo.set(MathUtils.clamp(position, 0, 1));
         }
-    }
-
-    private static boolean validTargets(double velocity, double hood) {
-        return Double.isFinite(velocity) && velocity >= 0 && Double.isFinite(hood);
     }
 
     public void updateVoltage(double voltage) {
