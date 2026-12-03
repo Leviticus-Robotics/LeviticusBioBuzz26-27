@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsystemTesting;
 
+import static org.firstinspires.ftc.teamcode.util.Option.*;
+
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.exec;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.loop;
 
@@ -111,10 +113,9 @@ public class DrivetrainIntakeTest {
                     EventManager.Handler<GamepadD.Delta> shooterHandler =
                             GamepadD.gamepad1Handler(event -> {
                                         if(event.triangleWasPressed()){
-                                            shooter.setUseDefaultVelocity(false);
-                                            shooter.fixedVelocity(1450, false);
+                                            shooter.fixedVelocity(some(1450.0), none());
                                         } else if(event.squareWasPressed()){
-                                            shooter.off();
+                                            shooter.idle();
                                         }
                                         return EventManager.EventHandled.ok();
                                     }

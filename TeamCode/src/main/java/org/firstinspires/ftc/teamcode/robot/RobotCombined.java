@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.robot;
 
+import static org.firstinspires.ftc.teamcode.util.Option.*;
+
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.exec;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.loop;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.seconds;
@@ -24,6 +26,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerWedge;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.ShooterSystem;
 import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 import org.firstinspires.ftc.teamcode.subsystems.TransferGate;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
@@ -47,6 +50,7 @@ public class RobotCombined {
     Intake intake;
     Transfer transfer;
     Shooter shooter;
+    ShooterSystem shooterSystem;
     FlowerWedge flowerWedge;
     Turret turret;
     IntakeBallSensors intakeSensors;
@@ -72,6 +76,8 @@ public class RobotCombined {
     private Fiber<?> activeFiber;
     private Fiber<?> ballSensorUpdateFiber;
     private ActiveBehavior activeBehavior = ActiveBehavior.NONE;
+    // Null until the first aiming request. Ball sensors alone must not spin up the shooter.
+    private Boolean followingShotTargets;
     BallCounter ballCounter;
     public static double GATE_EMPTY_DELAY = 0.8; //seconds
     private Fiber<?> gateCloseTimer;
@@ -128,15 +134,15 @@ public class RobotCombined {
                 shooter::updateVoltage
         ));
 
-        localizer.addHandler(EventManager.forwardTo(
-                shooter,
-                shooter::sendMotionState
-        ));
-
         flowerWedge = new FlowerWedge(ctx);
 
 
         turret = new Turret(ctx, true);
+        shooterSystem = new ShooterSystem(shooter, turret);
+        localizer.addHandler(EventManager.forwardTo(
+                shooterSystem,
+                shooterSystem::sendMotionState
+        ));
         //send the turret encoder over to the turret
         turretEncoder.addHandler(event -> {
             if(event.getAngleType() == AngleHelper.AngleType.Absolute){
@@ -147,9 +153,6 @@ public class RobotCombined {
             }
             return EventManager.EventHandled.ok();
         });
-        //link the shooter turret angle to the turret receiving channel
-        shooter.setHeadingChannel(turret.getTargetHeadingsChannel());
-
         //run this ball update fiber constantly
         ballSensorUpdateFiber =
             loop(
@@ -186,11 +189,9 @@ public class RobotCombined {
     //doesn't check any conditions for criteria for shooting
     private Continuation.Builder<?> assistedShootSequence(HiveTargetSide side){
         return sequence(
-                //start the shooter in default shooting mode, but still calculate w/ lutSOTM
                 exec(() -> {
                     activeBehavior = ActiveBehavior.ASSISTED_WAITING;
-                    shooter.lutSOTM(side);
-                    shooter.setUseDefaultVelocity(true);
+                    startAiming(side, true);
                 }),
                 //going to assume we have balls to shoot
                 waitUntil(() -> isReadyToShoot(side)),
@@ -219,11 +220,13 @@ public class RobotCombined {
                 intake.runPowerTillDetection(1.0);
                 transfer.runPowerTillDetection(1.0);
 
-                shooter.lutSOTM(side);
-                shooter.setUseDefaultVelocity(transfer.numBallsDetected() == 0);
+                startAiming(side, transfer.numBallsDetected() > 0);
             }),
             waitForXBallsOrTimeout(4, waitBallsTimeout),
-            exec(() -> activeBehavior = ActiveBehavior.AUTOMATIC_WAITING),
+            exec(() -> {
+                activeBehavior = ActiveBehavior.AUTOMATIC_WAITING;
+                updateShooterFollowing(true);
+            }),
             waitUntil(() -> isReadyToShoot(side)),
             exec(()-> {activeBehavior = ActiveBehavior.AUTOMATIC_SHOOTING;
                 shoot();
@@ -249,9 +252,8 @@ public class RobotCombined {
 
     private boolean isReadyToShoot(HiveTargetSide side){
         //maybe add the camera tilt angle check here
-        return (shooter.isValidShootPosition(side)
-                && shooter.isAtShootingTargetVelocity(Shooter.DEFAULT_TOLERANCE)
-                && turret.isAtAngle(TURRET_TOLERANCE)) ||
+        return (shooterSystem.isValidShootPosition(side)
+                && shooterSystem.isReadyToShoot(Shooter.DEFAULT_TOLERANCE, TURRET_TOLERANCE)) ||
                 earlyShotRequested;
     }
 
@@ -310,11 +312,26 @@ public class RobotCombined {
 
     private void finishShootingSequence(){
         stopFeed();
-        shooter.setUseDefaultVelocity(true);
+        updateShooterFollowing(false);
         earlyShotRequested = false;
         driverBallDetect = false;
     }
 
+    private void startAiming(HiveTargetSide side, boolean follow) {
+        shooterSystem.lutSotm(side);
+        commandShooter(follow);
+    }
+
+    private void updateShooterFollowing(boolean follow) {
+        if (followingShotTargets != null) commandShooter(follow);
+    }
+
+    private void commandShooter(boolean follow) {
+        if (Boolean.valueOf(follow).equals(followingShotTargets)) return;
+        if (follow) shooter.followShotTargets();
+        else shooter.fixedVelocity(none(), none());
+        followingShotTargets = follow;
+    }
 
 
     public void startAssistedShoot(HiveTargetSide side){
@@ -357,7 +374,7 @@ public class RobotCombined {
             transfer.off();
             closeTransferGate();
             activeBehavior = ActiveBehavior.NONE;
-            shooter.setUseDefaultVelocity(transfer.numBallsDetected() == 0);
+            updateShooterFollowing(transfer.numBallsDetected() > 0);
         }
     }
     public void handleTransferGateTrigger(HiveTargetSide side, boolean manualIntakeActive) {
@@ -397,7 +414,7 @@ public class RobotCombined {
         //sets balls seen immediantly after gate opens depending on if it seees any balls
         ballsSeenSinceGateOpened = !ballCounter.noBalls();
         if (activeBehavior == ActiveBehavior.DIRECT_MANUAL) {
-            shooter.setUseDefaultVelocity(false);
+            updateShooterFollowing(true);
         }
     }
 
@@ -434,11 +451,9 @@ public class RobotCombined {
                         gateOpenCommanded = false;
                         ballsSeenSinceGateOpened = false;
                     }
-                    //reset usedefault velocity for shooter after closing gate in manual shooting
+                    // Restore the flywheel policy after closing the gate in manual shooting.
                     if (activeBehavior == ActiveBehavior.DIRECT_MANUAL) {
-                        shooter.setUseDefaultVelocity(
-                                transfer.numBallsDetected() == 0
-                        );
+                        updateShooterFollowing(transfer.numBallsDetected() > 0);
                     }
 
                     gateCloseTimer = null;
@@ -451,16 +466,17 @@ public class RobotCombined {
         //update default shooting velocity depending on whether there are balls
         //only do this in the manual mode
         boolean manualFeeding = activeBehavior == ActiveBehavior.DIRECT_MANUAL && gateOpenCommanded;
-        if (!isShootingFeed()) {
+        if (activeBehavior == ActiveBehavior.ASSISTED_WAITING
+                || activeBehavior == ActiveBehavior.AUTOMATIC_WAITING) {
+            updateShooterFollowing(true);
+        } else if (!isShootingFeed()) {
             if (manualFeeding) {//if manually feeding, use regular shooting, it closes in scheduleGateClose()
                 if (transfer.numBallsDetected() > 0) {
-                    shooter.setUseDefaultVelocity(false);
+                    updateShooterFollowing(true);
                 }
             } else {
                 //normal outside manual feeding
-                shooter.setUseDefaultVelocity(
-                        transfer.numBallsDetected() == 0
-                );
+                updateShooterFollowing(transfer.numBallsDetected() > 0);
             }
         }
         //leave if gate is not open

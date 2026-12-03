@@ -33,8 +33,7 @@ public class TurretDisable {
             Turret turret = new Turret(ctx, false);
 
             ctx.waitForStart();
-            turret.servoRight.getServo().close();
-            turret.servoLeft.getServo().close();
+            turret.disableServos();
             ctx.dropToScheduler();
             return null;
 

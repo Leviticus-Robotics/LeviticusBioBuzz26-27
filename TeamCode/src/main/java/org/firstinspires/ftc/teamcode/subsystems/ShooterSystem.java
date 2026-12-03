@@ -32,14 +32,13 @@ public class ShooterSystem extends SwitchedStateMachine {
     public static double[] WITHIN_SHOOTING_RANGE = {1, 10, -1, 154};
     public static long MOTION_TIMEOUT_MS = 250;
 
-    private final Shooter2 shooter;
-    private final Turret2 turret;
+    private final Shooter shooter;
+    private final Turret turret;
     private final AimCalculator aimCalculator = new AimCalculator();
     private final Channel<MotionSample> motionStates = linkedSingleChannel();
     private AimSolution latestAim;
-    private boolean standby;
 
-    public ShooterSystem(Shooter2 shooter, Turret2 turret) {
+    public ShooterSystem(Shooter shooter, Turret turret) {
         this.shooter = Objects.requireNonNull(shooter, "shooter");
         this.turret = Objects.requireNonNull(turret, "turret");
     }
@@ -67,11 +66,6 @@ public class ShooterSystem extends SwitchedStateMachine {
         }));
     }
 
-    /** Keep tracking while commanding the flywheel's standby velocity. */
-    public void setStandby(boolean standby) {
-        this.standby = standby;
-    }
-
     public void sendMotionState(MotionState motion) {
         motionStates.send(new MotionSample(Objects.requireNonNull(motion, "motion"), System.nanoTime()));
     }
@@ -80,7 +74,6 @@ public class ShooterSystem extends SwitchedStateMachine {
         Objects.requireNonNull(side, "side");
         return entranceMode(previous -> {
             clearTargets();
-            shooter.followShotTargets();
             turret.trackHeading();
             publishTargets(side, solver);
         }, self -> {
@@ -91,17 +84,14 @@ public class ShooterSystem extends SwitchedStateMachine {
 
     private void publishTargets(HiveTargetSide side, AimSolver solver) {
         MotionSample sample = freshMotion();
-        boolean right = side == HiveTargetSide.Right;
-        AimSolution aim = sample == null ? null : solver.calculate(sample.motion,
-                right ? AIM_RIGHT_1 : AIM_LEFT_1, right ? AIM_RIGHT_2 : AIM_LEFT_2);
+        AimSolution aim = sample == null ? null : solver.calculate(sample.motion, getPose1(side), getPose2(side));
         if (aim == null || !aim.isValid()) {
             clearTargets();
             return;
         }
 
         latestAim = aim;
-        double velocity = standby ? Shooter2.DEFAULT_VELOCITY : aim.velocity;
-        shooter.targetsChannel().send(new Shooter2.Targets(velocity, aim.hood));
+        shooter.targetsChannel().send(new Shooter.Targets(aim.velocity, aim.hood));
         turret.headingsChannel().send(aim.turretHeading);
     }
 
@@ -120,9 +110,25 @@ public class ShooterSystem extends SwitchedStateMachine {
     /** Checks flywheel speed and turret angle. The caller can also require a valid shooting position. */
     public boolean isReadyToShoot(double velocityTolerance, double angleToleranceRadians) {
         AimSolution aim = latestAim;
-        return !standby && aim != null && aim.velocity > 0 && freshMotion() != null
-                && shooter.isFollowingAtVelocity(aim.velocity, velocityTolerance)
+        return isAtShootingTargetVelocity(aim, velocityTolerance)
                 && turret.isTrackingAtAngle(aim.turretHeading, angleToleranceRadians);
+    }
+
+    public boolean isAtShootingTargetVelocity(double tolerance) {
+        return isAtShootingTargetVelocity(latestAim, tolerance);
+    }
+
+    private boolean isAtShootingTargetVelocity(AimSolution aim, double tolerance) {
+        return aim != null && aim.velocity > 0 && freshMotion() != null
+                && shooter.isFollowingAtVelocity(aim.velocity, tolerance);
+    }
+
+    static Pose getPose1(HiveTargetSide side) {
+        return side == HiveTargetSide.Right ? AIM_RIGHT_1 : AIM_LEFT_1;
+    }
+
+    static Pose getPose2(HiveTargetSide side) {
+        return side == HiveTargetSide.Right ? AIM_RIGHT_2 : AIM_LEFT_2;
     }
 
     public double getShootingTargetVelocity() {

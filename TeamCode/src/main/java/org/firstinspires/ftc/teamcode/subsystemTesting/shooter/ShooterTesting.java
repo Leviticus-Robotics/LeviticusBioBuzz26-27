@@ -1,4 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystemTesting.shooter;
+
+import static org.firstinspires.ftc.teamcode.util.Option.*;
 import com.acmerobotics.dashboard.config.Config;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import dev.frozenmilk.dairy.mercurial.ftc.GamepadD;
@@ -25,9 +27,9 @@ public class ShooterTesting {
             EventManager.Handler<GamepadD.Delta> shooterHandler =
                     GamepadD.gamepad1Handler(event -> {
                             if(event.leftBumperWasPressed()){
-                                shooter.fixedVelocity(shootingVelocity, false);
+                                shooter.fixedVelocity(some(shootingVelocity), none());
                             } else if(event.rightBumperWasPressed()){
-                                shooter.fixedPower(fixedPower);
+                                shooter.fixedPower(fixedPower, none());
                             }
 
                             return EventManager.EventHandled.ok();

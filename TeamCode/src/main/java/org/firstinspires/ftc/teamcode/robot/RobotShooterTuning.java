@@ -1,17 +1,23 @@
 package org.firstinspires.ftc.teamcode.robot;
 
+import static org.firstinspires.ftc.teamcode.util.Option.*;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.lynx.LynxModule;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.constants.Constants;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
+import org.firstinspires.ftc.teamcode.helper.AngleHelper;
+import org.firstinspires.ftc.teamcode.localization.mercurial.MercurialLocalizer;
 import org.firstinspires.ftc.teamcode.sensor.HiveSideHelper;
 import org.firstinspires.ftc.teamcode.sensor.TurretEncoder;
 import org.firstinspires.ftc.teamcode.sensor.VoltageMonitor;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.ShooterSystem;
 import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 import org.firstinspires.ftc.teamcode.subsystems.TransferGate;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
@@ -28,6 +34,7 @@ import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 @Config
 public class RobotShooterTuning {
     Shooter shooter;
+    ShooterSystem shooterSystem;
     Turret turret;
     Intake intake;
     Transfer transfer;
@@ -38,7 +45,7 @@ public class RobotShooterTuning {
     Telemetry.Item turretAngleTelemetry;
 
     HiveSideHelper sideMachine;
-//    MercurialLocalizer localizer;
+    MercurialLocalizer localizer;
     Drivetrain drivetrain;
     TurretEncoder turretEncoder;
     VoltageMonitor voltageMonitor;
@@ -64,7 +71,7 @@ public class RobotShooterTuning {
 
         turretPositionTelemetry = ctx.telemetry().addData("Turret Position: ", 0);
         turretAngleTelemetry = ctx.telemetry().addData("Turret Enocder Angle", 0);
-//        localizer = new MercurialLocalizer(Constants.createLocalizer(ctx.hardwareMap()));
+        localizer = Constants.createLocalizer(ctx.hardwareMap());
 
         turretEncoder = new TurretEncoder(ctx);
         voltageMonitor = new VoltageMonitor(ctx);
@@ -74,23 +81,17 @@ public class RobotShooterTuning {
 
         shooter = new Shooter(ctx);
         turret = new Turret(ctx, true);
+        shooterSystem = new ShooterSystem(shooter, turret);
         transferGate = new TransferGate(ctx);
         drivetrain = new Drivetrain(ctx);
 
 
-        //send localizer pose to telemetry
-//        localizer.addHandler(event -> {
-//            poseTelemetry.setValue(localizer.pose());
-//            updateTelemetry();
-//            return EventManager.EventHandled.ok();
-//        });
-
-
-        //send localizer pose to drivetrain
-//        localizer.addHandler(EventManager.forwardTo(
-//                drivetrain,
-//                drivetrain::sendMotionState
-//        ));
+        localizer.addHandler(event -> {
+            poseTelemetry.setValue(event.pose());
+            drivetrain.sendMotionState(event);
+            shooterSystem.sendMotionState(event);
+            return EventManager.EventHandled.ok();
+        });
 
 
         //pass in the voltage to intake state machine
@@ -112,18 +113,14 @@ public class RobotShooterTuning {
                 shooter::updateVoltage
         ));
 
-//        localizer.addHandler(EventManager.forwardTo(
-//                shooter,
-//                shooter::sendMotionState
-//        ));
-
-        //send the turret encoder over to the turret
-//        turretEncoder.addHandler(EventManager.forwardTo(
-//                turret,
-//                turret::updateCurrentTurretAngle
-//        ));
-        //link the shooter turret angle to the turret receiving channel
-//        shooter.setHeadingChannel(turret.getTargetHeadingsChannel());
+        turretEncoder.addHandler(event -> {
+            if (event.getAngleType() == AngleHelper.AngleType.Absolute) {
+                turret.updateAbsoluteAngle(event.getAngle());
+            } else if (event.getAngleType() == AngleHelper.AngleType.Incremental) {
+                turret.updateIncrementalAngle(event.getAngle());
+            }
+            return EventManager.EventHandled.ok();
+        });
 
         transferGate = new TransferGate(ctx);
         //resetting encoder has to be in teleop main class
@@ -162,29 +159,30 @@ public class RobotShooterTuning {
     //use Desmos to graph the chart between x: power & y: velocity * (current voltage/ target voltage)
     //y-intercept is the kS term, m is the kV term
     public void tuneKsKv(){
-        shooter.fixedPower(power);
+        turret.hold();
+        shooter.fixedPower(power, some(targetHoodPos));
     }
 
     //run target velocity, tune P and maybe D
     public void tunePID(){
-        shooter.setUseDefaultVelocity(false);
-        shooter.setHood(targetHoodPos);
-        shooter.fixedVelocity(targetVelocity, false);
+        turret.hold();
+        shooter.fixedVelocity(some(targetVelocity), some(targetHoodPos));
     }
 
     //plug in different target velocities and obeserve the distance from goal
     //pick velocities that work at each point, and add to the LUT
     public void tuneDistVelLUT(){
-        shooter.setUseDefaultVelocity(false);
-        shooter.fixedVelocity(targetVelocity, false);
+        turret.hold();
+        shooter.fixedVelocity(some(targetVelocity), some(hoodTestPosition));
     }
 
     public void tuneDistHoodLUT(){
-        shooter.setUseDefaultVelocity(false);
-        shooter.fixedVelocity(targetVelocity, true);
+        turret.hold();
+        shooter.fixedVelocity(some(targetVelocity), none());
     }
     public void testDistLUT(){
-        shooter.lutStatic(sideMachine.getSide());
+        shooterSystem.lutStatic(sideMachine.getSide());
+        shooter.followShotTargets();
     }
 
     public static double hoodTestPosition = 0.5;
@@ -192,7 +190,8 @@ public class RobotShooterTuning {
     //set hood to different position to get for hood LUT
     //observe whether balls go in and the distance from goal
     public void tuneHood() {
-        shooter.setHood(hoodTestPosition);
+        turret.hold();
+        shooter.fixedVelocity(some(0.0), some(hoodTestPosition));
     }
 
     //after setting to the start position

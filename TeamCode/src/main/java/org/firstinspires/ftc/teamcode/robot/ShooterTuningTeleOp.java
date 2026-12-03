@@ -36,7 +36,7 @@ public class ShooterTuningTeleOp {
     public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, HiveTargetSide startSide) {
         return MercurialFTC.teleop(ctx -> {
                     RobotShooterTuning r = new RobotShooterTuning(ctx, startSide);
-//                    r.localizer.setPose(startPose);
+                    r.localizer.setPose(startPose);
 //
 //                    Spawnable<?> resetTurretEncoderProgram = expression((scope, self) -> {
 //                        scope.run(waitUntil(ctx::inInit));

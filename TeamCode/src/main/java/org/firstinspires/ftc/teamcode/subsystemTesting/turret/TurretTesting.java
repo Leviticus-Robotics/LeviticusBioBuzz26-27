@@ -77,19 +77,19 @@ public class TurretTesting {
                         }
 
                         if(event.dpadUpWasPressed()){
-                            turret.setRawAngle(Angle.fromRadians(testAngle1.toRadians()), false);
+                            turret.fixedAngle(testAngle1);
                         }
                         else if(event.dpadDownWasPressed()){
-                            turret.setRawAngle(Angle.fromRadians(testAngle2.toRadians()), false);
+                            turret.fixedAngle(testAngle2);
                         }
                         else if(event.dpadLeftWasPressed()){
-                            turret.setRawAngle(Angle.fromRadians(testAngle3.toRadians()), false);
+                            turret.fixedAngle(testAngle3);
                         }
                         else if(event.dpadRightWasPressed()){
-                            turret.setRawAngle(Angle.fromRadians(testAngle4.toRadians()), false);
+                            turret.fixedAngle(testAngle4);
                         }
                         else if(event.triangleWasPressed()){
-                            turret.setRawAngle(Angle.fromRadians(testAngle5.toRadians()), false);
+                            turret.fixedAngle(testAngle5);
                         }
                         else if(event.crossWasPressed()){
                             turret.setRawPosition(Turret.SERVO_CENTER_POSITION, false);
@@ -116,7 +116,7 @@ public class TurretTesting {
                     exec(() -> {
                         absoluteCorrectEncoder.setValue(turret.currentAbsolutePosition().toDegrees());
                         incrementalCorrectEncoder.setValue(turret.currentIncrementalPosition().toDegrees());
-                        servoSetPosition.setValue(turret.servoRight.get());
+                        servoSetPosition.setValue(turret.getRightServoCommand());
 
                     })
             ).spawnable().spawnLink();

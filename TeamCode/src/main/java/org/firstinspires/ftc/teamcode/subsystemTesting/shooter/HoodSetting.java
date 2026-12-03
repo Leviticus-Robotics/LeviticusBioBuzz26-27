@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsystemTesting.shooter;
 
+import static org.firstinspires.ftc.teamcode.util.Option.*;
+
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.loop;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.seconds;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.waitUntil;
@@ -28,7 +30,7 @@ public class HoodSetting {
             EventManager.Handler<GamepadD.Delta> hoodHandler =
                     GamepadD.gamepad1Handler(event -> {
                                 if(event.leftBumperWasPressed()) {
-                                    shooter.setHood(targetHoodPosition);
+                                    shooter.fixedVelocity(some(0.0), some(targetHoodPosition));
                                 }
                                 return EventManager.EventHandled.ok();
                             }

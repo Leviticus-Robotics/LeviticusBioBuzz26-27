@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FlowerWedge;
 import org.firstinspires.ftc.teamcode.subsystems.GobildaLightOutputs;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.ShooterSystem;
 import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 import org.firstinspires.ftc.teamcode.subsystems.TransferGate;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
@@ -35,6 +36,7 @@ public class RobotAutonomous {
     public final Turret turret;
     public final TurretEncoder turretEncoder;
     public final Shooter shooter;
+    public final ShooterSystem shooterSystem;
     public final Intake intake;
     public final Transfer transfer;
     public final TransferGate transferGate;
@@ -56,6 +58,7 @@ public class RobotAutonomous {
         turret = new Turret(ctx, false);
         turretEncoder = new TurretEncoder(ctx);
         shooter = new Shooter(ctx);
+        shooterSystem = new ShooterSystem(shooter, turret);
         intake = new Intake(ctx);
         transfer = new Transfer(ctx);
         transferGate = new TransferGate(ctx);
@@ -129,9 +132,6 @@ public class RobotAutonomous {
         ctx.telemetry().addLine("-------------------------------");
 
 
-        //send shooter calculated turret angle to turret
-        shooter.setHeadingChannel(turret.getTargetHeadingsChannel());
-
         //bulk cache telemetry update
         bulkCacheDaemon.addHandler(event -> {
             bulkCacheTelemetry.setValue(event);
@@ -142,7 +142,7 @@ public class RobotAutonomous {
         localizer.addHandler(event -> {
             drivetrain.sendMotionState(event);
             poseTelemetry.setValue(event.pose());
-            shooter.sendMotionState(event);
+            shooterSystem.sendMotionState(event);
             return EventManager.EventHandled.ok();
         });
 
@@ -226,7 +226,7 @@ public class RobotAutonomous {
         hiveSideHelper.addHandler(event -> {
             hiveTargetSideTelemetry.setValue(event);
             if(ctx.inLoop()) {
-                shooter.lutStatic(event);
+                shooterSystem.lutStatic(event);
             }
             return EventManager.EventHandled.ok();
         });

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.competition;
 
+import static org.firstinspires.ftc.teamcode.util.Option.*;
+
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.exec;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.expression;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.ifThen;
@@ -35,6 +37,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FlowerWedge;
 import org.firstinspires.ftc.teamcode.subsystems.GobildaLightOutputs;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.ShooterSystem;
 import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 import org.firstinspires.ftc.teamcode.subsystems.TransferGate;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
@@ -88,6 +91,7 @@ public class TeleOpManual {
                     Turret turret = new Turret(ctx, true);
                     TurretEncoder turretEncoder = new TurretEncoder(ctx);
                     Shooter shooter = new Shooter(ctx);
+                    ShooterSystem shooterSystem = new ShooterSystem(shooter, turret);
                     Intake intake = new Intake(ctx);
                     Transfer transfer = new Transfer(ctx);
                     TransferGate transferGate = new TransferGate(ctx);
@@ -159,8 +163,6 @@ public class TeleOpManual {
 
                     ctx.telemetry().addLine("-------------------------------");
 
-                    shooter.setHeadingChannel(turret.getTargetHeadingsChannel());
-
                     bulkCacheDaemon.addHandler(event -> {
                         bulkCacheTelemetry.setValue(event);
                         return EventManager.EventHandled.ok();
@@ -169,7 +171,7 @@ public class TeleOpManual {
                     localizer.addHandler(event -> {
                         drivetrain.sendMotionState(event);
                         poseTelemetry.setValue(event.pose());
-                        shooter.sendMotionState(event);
+                        shooterSystem.sendMotionState(event);
                         return EventManager.EventHandled.ok();
                     });
 
@@ -248,13 +250,14 @@ public class TeleOpManual {
                     hiveSideHelper.addHandler(event -> {
                         hiveTargetSideTelemetry.setValue(event);
                         if(ctx.inLoop()) {
-                            shooter.lutStatic(event);
+                            shooterSystem.lutStatic(event);
                         }
                         return EventManager.EventHandled.ok();
                     });
                     class AssitedShooting{
                         boolean waiting = false;
                         boolean feeding = false;
+                        boolean followingShotTargets;
                     }
                     class ManualShooting{
                         boolean waiting = false;
@@ -315,7 +318,6 @@ public class TeleOpManual {
                                         assistedShootingSettings.feeding = false;
                                         manualShootingSettings.waiting = false;
                                         manualShootingSettings.feeding = false;
-                                        shooter.setUseDefaultVelocity(false);
                                         transferGate.setClosed();
                                         intake.fixedPower(0);
                                         transfer.fixedPower(0);
@@ -395,13 +397,11 @@ public class TeleOpManual {
 
                     //reset turret start fiber, init turret mechnaism
                     expression((scope, _self) -> {
-                        scope.runExec(() -> turret.setServos(Turret.SERVO_CENTER_POSITION + Turret.TURRET_OFFSET_SERVO_DELTA, false));
+                        scope.runExec(() -> turret.setRawPosition(Turret.SERVO_CENTER_POSITION + Turret.TURRET_OFFSET_SERVO_DELTA, false));
                         scope.run(waitFor.bind(seconds(2)));
                         scope.runExec(() -> turretEncoder.zeroIncremental());
                         scope.runExec(() -> turretEncoder.resetFromAbsolute());
-                        scope.runExec(() -> shooter.setUseDefaultVelocity(false));
                         scope.run(waitFor.bind(seconds(3)));
-                        scope.run(turret.setTrackingModeSync(false));
                         scope.runExec(() -> readyToStart.setValue("Ready"));
                         scope.runExec(() -> drivetrain.fieldCentric());
                         return noop;
@@ -411,7 +411,8 @@ public class TeleOpManual {
 
 
                     //remove telemetry
-                    shooter.lutStatic(hiveSideHelper.getSide());
+                    shooterSystem.lutStatic(hiveSideHelper.getSide());
+                    shooter.fixedVelocity(none(), none());
 
                     ctx.telemetry().removeLine(instructions1);
                     ctx.telemetry().removeLine(instructions2);
@@ -433,21 +434,23 @@ public class TeleOpManual {
                     ctx.gamepadD().addHandler(turretTrimhandler);
 
                    loop(
-                           //handles the shooter default velocity to turn off default if more than 1 ball, doing assisted shooting, or open gate
                            sequence(
-                                   ifThen(
-                                           () -> assistedShootingSettings.waiting
-                                                   || ballCounter.totalBalls() > 1
-                                                   || transferGate.openPosition,
-                                           exec(()-> shooter.setUseDefaultVelocity(false)),
-                                           exec(()-> shooter.setUseDefaultVelocity(true))
-                                   ),
+                                   exec(() -> {
+                                       boolean shouldFollow = assistedShootingSettings.waiting
+                                               || ballCounter.totalBalls() > 1
+                                               || transferGate.openPosition;
+                                       if (shouldFollow != assistedShootingSettings.followingShotTargets) {
+                                           if (shouldFollow) shooter.followShotTargets();
+                                           else shooter.fixedVelocity(none(), none());
+                                           assistedShootingSettings.followingShotTargets = shouldFollow;
+                                       }
+                                   }),
                                    ifThen(
                                             ()-> assistedShootingSettings.waiting
                                                 && !assistedShootingSettings.feeding
-                                                && shooter.isAtShootingTargetVelocity(shootingTolerance),
+                                                && shooterSystem.isAtShootingTargetVelocity(shootingTolerance),
 //                                                && turret.isAtAngle(turretToleranceRad),
-//                                                && shooter.isValidShootPosition(hiveSideHelper.getSide()),
+//                                                && shooterSystem.isValidShootPosition(hiveSideHelper.getSide()),
                                             exec(()->{
                                                 assistedShootingSettings.feeding = true;
                                                transferGate.setOpen();
@@ -482,22 +485,18 @@ public class TeleOpManual {
                     //update telemetry
                     loop(
                             sequence(
-                                    exec(()-> withinShootingToleranceTelemetry.setValue(shooter.isAtShootingTargetVelocity(shootingTolerance))),
+                                    exec(()-> withinShootingToleranceTelemetry.setValue(shooterSystem.isAtShootingTargetVelocity(shootingTolerance))),
                                     exec(()-> withinTurretToleranceTelemetry.setValue(turret.isAtAngle(turretToleranceRad))),
-                                    exec(()-> validShootPositionTelemetry.setValue(shooter.isValidShootPosition(hiveSideHelper.getSide()))),
-                                    exec(() -> distanceFromGoal.setValue(shooter.distanceFromGoal)),
+                                    exec(()-> validShootPositionTelemetry.setValue(shooterSystem.isValidShootPosition(hiveSideHelper.getSide()))),
+                                    exec(() -> distanceFromGoal.setValue(shooterSystem.getDistanceFromGoal())),
                                     exec(()-> shooterVelocity.setValue(shooter.getVelocity())),
-                                    exec(()-> shooterTargetVelocity.setValue(shooter.getShootingTargetVelocity())),
+                                    exec(()-> shooterTargetVelocity.setValue(shooterSystem.getShootingTargetVelocity())),
                                     exec(()-> pollDurationTelemetry.setValue(ctx.scheduler().getPollDurationSeconds())),
                                     exec(()-> averageFiberTimeTelemetry.setValue(ctx.scheduler().getAverageFiberDurationSeconds())),
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter vel", shooter.getVelocity())),
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().addData("transfer vel", transfer.getVelocity())),
-                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter set power", shooter.getShootingTargetVelocity())),
+                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter velocity setpoint", shooter.getCurrentTargetVelocity())),
 
-//                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("Atan aim angle(deg)", Shooter.angle1Rad)),
-//                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("DeltaY", Shooter.deltaY)),
-//                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("DeltaX", Shooter.deltaX)),
-//                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("turret rel(deg)", turret.targetTurretAngle.toDegrees())),
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().update())
 //                                    waitFor.bind(seconds(0.20))
                             )
