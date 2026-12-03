@@ -52,7 +52,7 @@ import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 
 
 @Config
-public class TeleOpManual {
+public class TeleOpManual1 {
     public static final MercurialFTC.RegisterableProgram tele = teleOp(new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0)), HiveTargetSide.Right)
             .withName("TeleOp Manual")
             .withGroup("Competition");
@@ -122,87 +122,87 @@ public class TeleOpManual {
 
                     EventManager.Handler<GamepadD.Delta> intakeTransferHandler =
                             GamepadD.gamepad1Handler(event -> {
-                                    if(event.leftBumperWasPressed())//shoots immediantly
-                                    {   //reset assisted
-                                        assistedShootingSettings.waiting = false;
-                                        assistedShootingSettings.feeding = false;
-                                        manualShootingSettings.waiting = true;
-                                        manualShootingSettings.feeding = false;
-                                        r.transferGate.setOpen();
-                                        r.intake.fixedPower(0);
-                                        r.transfer.fixedPower(0);
+                                        if(event.leftBumperWasPressed())//shoots immediantly
+                                        {   //reset assisted
+                                            assistedShootingSettings.waiting = false;
+                                            assistedShootingSettings.feeding = false;
+                                            manualShootingSettings.waiting = true;
+                                            manualShootingSettings.feeding = false;
+                                            r.transferGate.setOpen();
+                                            r.intake.fixedPower(0);
+                                            r.transfer.fixedPower(0);
 
-                                    }
-                                    else if(event.rightBumperWasPressed()) {//intake
-                                        assistedShootingSettings.waiting = false;
-                                        assistedShootingSettings.feeding = false;
-                                        manualShootingSettings.waiting = false;
-                                        manualShootingSettings.feeding = false;
-                                        r.intake.runPowerTillDetection(fixedIntakePower);
-                                        r.transfer.runVelocityTillDetection(transferTargetVelocity);
-                                        r.transferGate.setClosed();
-                                    } else if(event.rightTriggerPassedOver(0.2)){//reverse intake
-                                        assistedShootingSettings.waiting = false;
-                                        assistedShootingSettings.feeding = false;
-                                        manualShootingSettings.waiting = false;
-                                        manualShootingSettings.feeding = false;
-                                        r.intake.fixedPower(-1);
-                                        r.transfer.fixedPower(-1);
-                                        r.transferGate.setOpen();
-                                    } else if(event.dpadLeftWasPressed()){//assisted shooting: wait for criteria bfore shooting
-                                        assistedShootingSettings.waiting = true;
-                                        assistedShootingSettings.feeding = false;
-                                        manualShootingSettings.waiting = false;
-                                        manualShootingSettings.feeding = false;
-                                        r.transferGate.setClosed();
-                                        r.intake.fixedPower(0);
-                                        r.transfer.fixedPower(0);
-                                    }
-                                    if(event.leftBumperWasReleased()
-                                            || event.rightBumperWasReleased()
-                                            || event.rightTriggerPassedUnder(0.2)
-                                            || event.dpadLeftWasReleased()
-                                    ){
+                                        }
+                                        else if(event.rightBumperWasPressed()) {//intake
+                                            assistedShootingSettings.waiting = false;
+                                            assistedShootingSettings.feeding = false;
+                                            manualShootingSettings.waiting = false;
+                                            manualShootingSettings.feeding = false;
+                                            r.intake.runPowerTillDetection(fixedIntakePower);
+                                            r.transfer.runVelocityTillDetection(transferTargetVelocity);
+                                            r.transferGate.setClosed();
+                                        } else if(event.rightTriggerPassedOver(0.2)){//reverse intake
+                                            assistedShootingSettings.waiting = false;
+                                            assistedShootingSettings.feeding = false;
+                                            manualShootingSettings.waiting = false;
+                                            manualShootingSettings.feeding = false;
+                                            r.intake.fixedPower(-1);
+                                            r.transfer.fixedPower(-1);
+                                            r.transferGate.setOpen();
+                                        } else if(event.dpadLeftWasPressed()){//assisted shooting: wait for criteria bfore shooting
+                                            assistedShootingSettings.waiting = true;
+                                            assistedShootingSettings.feeding = false;
+                                            manualShootingSettings.waiting = false;
+                                            manualShootingSettings.feeding = false;
+                                            r.transferGate.setClosed();
+                                            r.intake.fixedPower(0);
+                                            r.transfer.fixedPower(0);
+                                        }
+                                        if(event.leftBumperWasReleased()
+                                                || event.rightBumperWasReleased()
+                                                || event.rightTriggerPassedUnder(0.2)
+                                                || event.dpadLeftWasReleased()
+                                        ){
 //                                     if(!event.leftBumper() && !event.rightBumper() && !(event.rightTrigger() > 0.2) && !event.dpadLeft()){
-                                        assistedShootingSettings.waiting = false;
-                                        assistedShootingSettings.feeding = false;
-                                        manualShootingSettings.waiting = false;
-                                        manualShootingSettings.feeding = false;
-                                        r.intake.fixedPower(0);
-                                        r.transfer.fixedPower(0);
-                                        r.transferGate.setClosed();
+                                            assistedShootingSettings.waiting = false;
+                                            assistedShootingSettings.feeding = false;
+                                            manualShootingSettings.waiting = false;
+                                            manualShootingSettings.feeding = false;
+                                            r.intake.fixedPower(0);
+                                            r.transfer.fixedPower(0);
+                                            r.transferGate.setClosed();
+                                        }
+                                        return EventManager.EventHandled.ok();
                                     }
-                                    return EventManager.EventHandled.ok();
-                                }
                             );
                     //intake.fixedPower(0);
-            //                                        transfer.fixedPower(0);
+                    //                                        transfer.fixedPower(0);
 
 
                     EventManager.Handler<GamepadD.Delta> flowerMechHandler =
-                        GamepadD.gamepad1Handler(event -> {
-                            if(event.leftTriggerPassedOver(0.5)){
-                                if (r.flowerWedge.isDown) r.flowerWedge.setUp();
-                                else r.flowerWedge.setDown();
-                            }
-                            return EventManager.EventHandled.ok();
-                        }
-                    );
+                            GamepadD.gamepad1Handler(event -> {
+                                        if(event.leftTriggerPassedOver(0.5)){
+                                            if (r.flowerWedge.isDown) r.flowerWedge.setUp();
+                                            else r.flowerWedge.setDown();
+                                        }
+                                        return EventManager.EventHandled.ok();
+                                    }
+                            );
 
                     EventManager.Handler<GamepadD.Delta> resetPoseHandler =
                             GamepadD.gamepad1Handler(event -> {
-                                if(event.squareWasPressed() && resetPose.resetAllowed){
-                                    r.localizer.setPose(FAR_LEFT_RESET);
-                                } else if(event.triangleWasPressed() && resetPose.resetAllowed){
-                                    r.localizer.setPose(FAR_RIGHT_RESET);
-                                } else if(event.crossWasPressed() &&  resetPose.resetAllowed){
-                                    r.localizer.setPose(CLOSE_LEFT_RESET);
-                                } else if(event.circleWasPressed() &&  resetPose.resetAllowed){
-                                    r.localizer.setPose(CLOSE_RIGHT_RESET);
-                                }
-                                return EventManager.EventHandled.ok();
-                            }
-                    );
+                                        if(event.squareWasPressed() && resetPose.resetAllowed){
+                                            r.localizer.setPose(FAR_LEFT_RESET);
+                                        } else if(event.triangleWasPressed() && resetPose.resetAllowed){
+                                            r.localizer.setPose(FAR_RIGHT_RESET);
+                                        } else if(event.crossWasPressed() &&  resetPose.resetAllowed){
+                                            r.localizer.setPose(CLOSE_LEFT_RESET);
+                                        } else if(event.circleWasPressed() &&  resetPose.resetAllowed){
+                                            r.localizer.setPose(CLOSE_RIGHT_RESET);
+                                        }
+                                        return EventManager.EventHandled.ok();
+                                    }
+                            );
                     EventManager.Handler<GamepadD.Delta> resetPoseAllowedHandler =
                             GamepadD.gamepad2Handler(event -> {
                                         if(event.leftBumperWasPressed()){
@@ -218,18 +218,18 @@ public class TeleOpManual {
 
                     EventManager.Handler<GamepadD.Delta> turretTrimhandler =
                             GamepadD.gamepad2Handler(event -> {
-                                if(event.dpadRightWasPressed()){
-                                    r.turret.adjustAimTrimDeg(Turret.AIM_TRIM_STEP_DEG);
-                                }
-                                if(event.dpadLeftWasPressed()){
-                                    r.turret.adjustAimTrimDeg(-Turret.AIM_TRIM_STEP_DEG);
-                                }
-                                if(event.dpadDownWasPressed()){
-                                    r.turret.resetAimTrim();
-                                }
-                                return EventManager.EventHandled.ok();
-                            }
-                    );
+                                        if(event.dpadRightWasPressed()){
+                                            r.turret.adjustAimTrimDeg(Turret.AIM_TRIM_STEP_DEG);
+                                        }
+                                        if(event.dpadLeftWasPressed()){
+                                            r.turret.adjustAimTrimDeg(-Turret.AIM_TRIM_STEP_DEG);
+                                        }
+                                        if(event.dpadDownWasPressed()){
+                                            r.turret.resetAimTrim();
+                                        }
+                                        return EventManager.EventHandled.ok();
+                                    }
+                            );
 
 
                     //reset turret start fiber, init turret mechnaism
@@ -273,47 +273,47 @@ public class TeleOpManual {
 
                     loop(
                             sequence(
-                                ifThen(
-                                        ()-> r.localizer.pose().y() >= GAME_FIELD_LENGTH_INCH / 2.0,
-                                        exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Left)),
-                                        exec(()-> r.hiveSideHelper.setSide(HiveTargetSide.Right))
-                                ),
-                                waitFor.bind(seconds(0.10))
+                                    ifThen(
+                                            ()-> r.localizer.pose().y() >= GAME_FIELD_LENGTH_INCH / 2.0,
+                                            exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Left)),
+                                            exec(()-> r.hiveSideHelper.setSide(HiveTargetSide.Right))
+                                    ),
+                                    waitFor.bind(seconds(0.10))
                             )
                     ).spawnable().spawnLink();
 
 
 
-                   loop(
-                           sequence(
-                                   exec(() -> {
-                                       boolean shouldFollow = assistedShootingSettings.waiting
-                                               || r.ballCounter.totalBalls() > 1
-                                               || r.transferGate.openPosition;
-                                       if (shouldFollow != assistedShootingSettings.followingShotTargets) {
-                                           if (shouldFollow) r.shooter.trackTargets();
-                                           else r.shooter.fixedVelocity(none(), none());
-                                           assistedShootingSettings.followingShotTargets = shouldFollow;
-                                       }
-                                   }),
-                                   ifThen(
+                    loop(
+                            sequence(
+                                    exec(() -> {
+                                        boolean shouldFollow = assistedShootingSettings.waiting
+                                                || r.ballCounter.totalBalls() > 1
+                                                || r.transferGate.openPosition;
+                                        if (shouldFollow != assistedShootingSettings.followingShotTargets) {
+                                            if (shouldFollow) r.shooter.trackTargets();
+                                            else r.shooter.fixedVelocity(none(), none());
+                                            assistedShootingSettings.followingShotTargets = shouldFollow;
+                                        }
+                                    }),
+                                    ifThen(
                                             ()-> assistedShootingSettings.waiting
-                                                && !assistedShootingSettings.feeding
-                                                && r.shooterSystem.isAtShootingTargetVelocity(shootingTolerance),
+                                                    && !assistedShootingSettings.feeding
+                                                    && r.shooterSystem.isAtShootingTargetVelocity(shootingTolerance),
 //                                                && turret.isAtAngle(turretToleranceRad),
 //                                                && shooterSystem.isValidShootPosition(hiveSideHelper.getSide()),
                                             exec(()->{
-                                                assistedShootingSettings.feeding = true;
-                                               r.transferGate.setOpen();
-                                               r.intake.fixedPower(1);
-                                               r.transfer.fixedPower(1);
-                                            }
-                                   )
+                                                        assistedShootingSettings.feeding = true;
+                                                        r.transferGate.setOpen();
+                                                        r.intake.fixedPower(1);
+                                                        r.transfer.fixedPower(1);
+                                                    }
+                                            )
 //                                   waitFor.bind(seconds(0.10))
-                           )
-                   )).spawnable().spawnLink();
+                                    )
+                            )).spawnable().spawnLink();
 
-                   //handles the manual shooting
+                    //handles the manual shooting
                     loop(
                             //handles the shooter default velocity to turn off default if more than 1 ball, doing assisted shooting, or open gate
                             ifThen(
@@ -322,11 +322,11 @@ public class TeleOpManual {
 //                                            waitFor.bind(seconds(0.2)),
 //                                            ifThen(
 //                                                    () -> manualShootingSettings.waiting,
-                                                    exec(()-> {
-                                                        manualShootingSettings.feeding = true;
-                                                        r.transfer.fixedPower(1);
-                                                        r.intake.fixedPower(1);
-                                                    })
+                                    exec(()-> {
+                                        manualShootingSettings.feeding = true;
+                                        r.transfer.fixedPower(1);
+                                        r.intake.fixedPower(1);
+                                    })
 //                                            )
 //                                    )
                             )
@@ -365,31 +365,7 @@ public class TeleOpManual {
         );
     }
 
-    private static Continuation.Builder<?> shoot(RobotMain r) {
-        return sequence(
-                exec(r.shooter::trackTargets),
-                race(
-                        waitUntil(() -> r.shooterSystem.isAtShootingTargetVelocity(shootingTolerance)),
-                        waitFor.bind(seconds(3))
-                ),
-                exec(r.transferGate::setOpen),
-                waitFor.bind(seconds(0.1)),
-                exec(() -> {
-                    r.transfer.fixedPower(1);
-                    r.intake.fixedPower(1);
-                }),
-                race(
-                        waitFor.bind(seconds(0.5)),
-                        waitUntil(r.ballCounter::noBalls)
-                ),
-                exec(() -> {
-                    r.transfer.off();
-                    r.intake.off();
-                    r.transferGate.setClosed();
-                    r.shooter.fixedVelocity(none(), none());
-                })
-        );
-    }
+
 
 
 }

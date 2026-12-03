@@ -2,16 +2,12 @@ package org.firstinspires.ftc.teamcode.competition;
 
 import static org.firstinspires.ftc.teamcode.util.Option.*;
 
-import static org.firstinspires.ftc.teamcode.constants.Constants.CENTER_TO_BACK_INCH;
-import static org.firstinspires.ftc.teamcode.constants.Constants.CENTER_TO_SIDE_INCH;
-import static org.firstinspires.ftc.teamcode.constants.Constants.GAME_FIELD_LENGTH_INCH;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.*;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuation.Builder;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
-import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
@@ -19,7 +15,6 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.robot.RobotMain;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
-import org.firstinspires.ftc.teamcode.competition.TeleOpManual;
 
 import dev.frozenmilk.dairy.mercurial.ftc.MercurialFTC;
 import dev.frozenmilk.dairy.mercurial.processes.Fiber;
@@ -93,7 +88,7 @@ public class Auto {
             }).spawnable().spawnLink();
 
             ctx.dropToScheduler();
-            return TeleOpManual.teleOp(r.localizer.pose(), r.hiveSideHelper.getSide());
+            return TeleOpManual2.teleOp(r.localizer.pose(), r.hiveSideHelper.getSide());
         });
     }
 

@@ -35,6 +35,7 @@ public class Shooter extends SwitchedStateMachine {
     public double initPulledVoltage = 0;
 
     private static final long MOTOR_UPDATE_INTERVAL_NANOS = 15_000_000L;
+    double SHOOTER_OFFSET_VELOCITY = 0;
 
     private final MotorEx shooterLeft;
     private final MotorEx shooterRight;
@@ -169,7 +170,7 @@ public class Shooter extends SwitchedStateMachine {
                             ? currentVoltage : MotorEx.REFERENCE_VOLTAGE;
                 }
                 // Only the left motor has an encoder. Update both motors together.
-                shooterLeft.set(currentTargetVelocity, voltage);
+                shooterLeft.set(currentTargetVelocity + SHOOTER_OFFSET_VELOCITY, voltage);
                 shooterRight.setPowerUncached(shooterLeft.getLastPower());
             }
             nextMotorUpdateNanos = now + MOTOR_UPDATE_INTERVAL_NANOS;
@@ -222,5 +223,12 @@ public class Shooter extends SwitchedStateMachine {
 
     public void setInitPulledVoltage(double voltage){
         initPulledVoltage = voltage;
+    }
+
+    public void setShooterOffset(double offset){
+        SHOOTER_OFFSET_VELOCITY = offset;
+    }
+    public void incremntShooterOffset(double offset){
+        SHOOTER_OFFSET_VELOCITY += offset;
     }
 }
