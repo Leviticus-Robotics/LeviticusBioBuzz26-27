@@ -25,10 +25,10 @@ import dev.frozenmilk.dairy.mercurial.processes.SwitchedStateMachine;
 @Config
 public class ShooterSystem extends SwitchedStateMachine {
     // Points and zone boundaries are in the localizer's alliance-relative frame.
-    public static Pose AIM_LEFT_1 = new Pose(56, GAME_FIELD_LENGTH_INCH - 53);
-    public static Pose AIM_LEFT_2 = new Pose(56, GAME_FIELD_LENGTH_INCH - 53);
-    public static Pose AIM_RIGHT_1 = new Pose(56, 53);
-    public static Pose AIM_RIGHT_2 = new Pose(56, 53);
+    public static Pose AIM_LEFT_1 = new Pose(57.5, GAME_FIELD_LENGTH_INCH - 53);
+    public static Pose AIM_LEFT_2 = new Pose(57.5, GAME_FIELD_LENGTH_INCH - 53);
+    public static Pose AIM_RIGHT_1 = new Pose(57.5, 53);
+    public static Pose AIM_RIGHT_2 = new Pose(57.5, 53);
     public static double[] WITHIN_SHOOTING_RANGE = {1, 10, -1, 154};
     public static long MOTION_TIMEOUT_MS = 250;
 
@@ -189,7 +189,7 @@ public class ShooterSystem extends SwitchedStateMachine {
     @Config("ShooterSystem Aim Calculator")
     public static class AimCalculator {
         public static double[] distances = {20, 30, 40, 50, 60, 70, 80};
-        public static double[] velocities = {1400, 1420, 1440, 1480, 1520, 1550, 1600};
+        public static double[] velocities = {1350, 1370, 1390, 1420, 1460, 1510, 1560};
         public static double[] velCorrectionFactor = {0.4, 0.5, 0.6, 0.54, 0.85, 0.9, 0.96};
         public static double[] hoodPositions = {0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5};
         public static int iterations = 10;

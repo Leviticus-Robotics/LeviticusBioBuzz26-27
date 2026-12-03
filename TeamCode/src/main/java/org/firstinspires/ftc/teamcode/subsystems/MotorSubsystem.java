@@ -27,11 +27,14 @@ public abstract class MotorSubsystem extends SwitchedStateMachine{
         AtTarget
     }
 
+    private static long CACHE_DURATION_NANOS = 20_000_000L;
+    private long nextNanos = System.nanoTime();
+
     protected Mode fixedVelocityMode(double targetVelocity){
         return mode(self -> {
                     modeTelemtry.setValue("Fixed Velocity (" + targetVelocity + ")");
                     motor.setRunMode(MotorEx.RunMode.VelocityControl);
-                    motor.set(targetVelocity, currentVoltage > 0 && useVoltageCompensation() ? currentVoltage : MotorEx.REFERENCE_VOLTAGE);
+                    setVelocity(targetVelocity, currentVoltage > 0 && useVoltageCompensation() ? currentVoltage : MotorEx.REFERENCE_VOLTAGE);
                     return self;
                 });
     }
@@ -49,7 +52,7 @@ public abstract class MotorSubsystem extends SwitchedStateMachine{
                 self -> {
                     modeTelemtry.setValue("Fixed Power (" + power + ")");
                     motor.setRunMode(MotorEx.RunMode.RawPower);
-                    motor.setPower(power);
+                    setPower(power);
                     return self;
                 }
         );
@@ -85,6 +88,32 @@ public abstract class MotorSubsystem extends SwitchedStateMachine{
 
     public void updateVoltage(double voltage){
         this.currentVoltage = voltage;
+    }
+
+    protected void setVelocity(double vel, double voltage){
+        long now = System.nanoTime();
+        if (now >= nextNanos) {
+            motor.set(vel, voltage);
+            nextNanos = System.nanoTime() + CACHE_DURATION_NANOS;
+        }
+    }
+    protected void setVelocity(double vel){
+        long now = System.nanoTime();
+        if (now >= nextNanos) {
+            motor.set(vel);
+        }
+    }
+
+    protected void setPower(double power){
+        long now = System.nanoTime();
+        if (now >= nextNanos) {
+            motor.set(power);
+            nextNanos = System.nanoTime() + CACHE_DURATION_NANOS;
+        }
+    }
+
+    public void setCachingTime(long ns){
+        CACHE_DURATION_NANOS = ns;
     }
 
 }

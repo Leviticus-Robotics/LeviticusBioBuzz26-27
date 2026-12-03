@@ -17,10 +17,10 @@ import android.hardware.Sensor;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
+import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.constants.Constants;
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.helper.AngleHelper;
 import org.firstinspires.ftc.teamcode.helper.BallCounter;
@@ -50,23 +50,23 @@ import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 
 @Config
 public class TeleOpManual {
-    public static final MercurialFTC.RegisterableProgram red1 = teleOp(Alliance.RED, HiveTargetSide.Right)
-            .withName("TeleOp Red Manual")
-            .withGroup("Competition");
-    public static final MercurialFTC.RegisterableProgram blue1 = teleOp(Alliance.BLUE, HiveTargetSide.Right)
-            .withName("TeleOp Blue Manual")
+    public static final MercurialFTC.RegisterableProgram tele = teleOp(new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0)), HiveTargetSide.Right)
+            .withName("TeleOp Manual")
             .withGroup("Competition");
     public static double fixedIntakePower = 1;
     public static double fixedTransferPower = 0.5;
 
     public static double transferTargetVelocity = 2000;
-    public static double shootingTolerance = 50;//ticks per second
+    public static double shootingTolerance = 40;//ticks per second
     public static double turretToleranceRad = Math.toRadians(5);
     public static double turningSensitivityMultiplier = 1.0;
 
-    public static MercurialFTC.RegisterableProgram teleOp(Alliance alliance, HiveTargetSide startSide) {
+    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, HiveTargetSide startSide) {
 
         return MercurialFTC.teleop(ctx -> {
+                    Telemetry.Item readyToStart = ctx.telemetry().addData(
+                            "Setup", "not yet"
+                    );
                     Telemetry.Line instructions1 = ctx.telemetry().addLine(
                             "Left bumper hold: ball shooting");
                     Telemetry.Line instructions2 = ctx.telemetry().addLine(
@@ -78,16 +78,13 @@ public class TeleOpManual {
 
                     Telemetry.Line instructions5 = ctx.telemetry().addLine(
                             "Left trigger toggle: Flower");
-                    Telemetry.Item readyToStart = ctx.telemetry().addData(
-                            "Setup", "not yet"
-                    );
 
                     ctx.telemetry().addLine("-------------------------------");
 
                     Drivetrain drivetrain = new Drivetrain(ctx);
-                    VoltageMonitor voltageMonitor = new VoltageMonitor(ctx);
+//                    VoltageMonitor voltageMonitor = new VoltageMonitor(ctx);
                     MercurialLocalizer localizer = new MercurialLocalizer(Constants.createLocalizer(ctx.hardwareMap()));
-                    localizer.setPose(CLOSE_RIGHT);
+                    localizer.setPose(startPose);
                     Turret turret = new Turret(ctx, true);
                     TurretEncoder turretEncoder = new TurretEncoder(ctx);
                     Shooter shooter = new Shooter(ctx);
@@ -123,9 +120,6 @@ public class TeleOpManual {
                     );
                     Telemetry.Item bulkCacheTelemetry= ctx.telemetry().addData(
                             "Bulk Cached", "unknown"
-                    );
-                    Telemetry.Item allianceTelemetry = ctx.telemetry().addData(
-                            "Alliance", alliance
                     );
                     Telemetry.Item hiveTargetSideTelemetry = ctx.telemetry().addData(
                             "Hive Target Side", "unknown"
@@ -187,7 +181,7 @@ public class TeleOpManual {
                         return EventManager.EventHandled.ok();
                     });
 
-                    //send  pose to shooter state machine
+                    //send voltage to shooter & transfer state machines
 //                    voltageMonitor.addHandler(EventManager.forwardTo(
 //                            shooter,
 //                            shooter::updateVoltage
@@ -267,8 +261,12 @@ public class TeleOpManual {
                     class DriveSettings {
                         boolean fieldCentric = true;
                     }
+                    class ResetPose{
+                        boolean resetAllowed = false;
+                    }
                     AssitedShooting assistedShootingSettings = new AssitedShooting();
                     ManualShooting manualShootingSettings = new ManualShooting();
+                    ResetPose resetPose = new ResetPose();
 
                     DriveSettings driveSettings = new DriveSettings();
                     EventManager.Handler<GamepadD.Delta> drivetrainHandler =
@@ -355,29 +353,30 @@ public class TeleOpManual {
 
                     EventManager.Handler<GamepadD.Delta> resetPoseHandler =
                             GamepadD.gamepad1Handler(event -> {
-                                if(event.squareWasPressed()){
-                                    localizer.setPose(FAR_LEFT);
-                                } else if(event.triangleWasPressed()){
-                                    localizer.setPose(FAR_RIGHT);
-                                } else if(event.crossWasPressed()){
-                                    localizer.setPose(CLOSE_LEFT);
-                                } else if(event.circleWasPressed()){
-                                    localizer.setPose(CLOSE_RIGHT);
+                                if(event.squareWasPressed() && resetPose.resetAllowed){
+                                    localizer.setPose(FAR_LEFT_RESET);
+                                } else if(event.triangleWasPressed() && resetPose.resetAllowed){
+                                    localizer.setPose(FAR_RIGHT_RESET);
+                                } else if(event.crossWasPressed() &&  resetPose.resetAllowed){
+                                    localizer.setPose(CLOSE_LEFT_RESET);
+                                } else if(event.circleWasPressed() &&  resetPose.resetAllowed){
+                                    localizer.setPose(CLOSE_RIGHT_RESET);
                                 }
                                 return EventManager.EventHandled.ok();
                             }
                     );
-                    //Gampead 2 bindings below
-                    EventManager.Handler<GamepadD.Delta> shootingSideHandler =
+                    EventManager.Handler<GamepadD.Delta> resetPoseAllowedHandler =
                             GamepadD.gamepad2Handler(event -> {
-                                if(event.leftBumperWasPressed()){
-                                    hiveSideHelper.setSide(HiveTargetSide.Left);
-                                } else if(event.rightBumperWasPressed()){
-                                    hiveSideHelper.setSide(HiveTargetSide.Right);
-                                }
-                                return EventManager.EventHandled.ok();
-                            }
-                    );
+                                        if(event.leftBumperWasPressed()){
+                                            resetPose.resetAllowed = true;
+                                        }
+                                        if(event.leftBumperWasReleased()){
+                                            resetPose.resetAllowed = false;
+                                        }
+                                        return EventManager.EventHandled.ok();
+                                    }
+                            );
+
 
                     EventManager.Handler<GamepadD.Delta> turretTrimhandler =
                             GamepadD.gamepad2Handler(event -> {
@@ -430,8 +429,21 @@ public class TeleOpManual {
                     ctx.gamepadD().addHandler(drivetrainHandler);
                     ctx.gamepadD().addHandler(flowerMechHandler);
                     ctx.gamepadD().addHandler(resetPoseHandler);
-                    ctx.gamepadD().addHandler(shootingSideHandler);
+                    ctx.gamepadD().addHandler(resetPoseAllowedHandler);
                     ctx.gamepadD().addHandler(turretTrimhandler);
+
+                    loop(
+                            sequence(
+                                ifThen(
+                                        ()-> localizer.pose().y() >= GAME_FIELD_LENGTH_INCH / 2.0,
+                                        exec(() -> hiveSideHelper.setSide(HiveTargetSide.Left)),
+                                        exec(()-> hiveSideHelper.setSide(HiveTargetSide.Right))
+                                ),
+                                waitFor.bind(seconds(0.10))
+                            )
+                    ).spawnable().spawnLink();
+
+
 
                    loop(
                            sequence(

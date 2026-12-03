@@ -12,6 +12,7 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 
@@ -24,6 +25,8 @@ import dev.frozenmilk.dairy.mercurial.processes.SwitchedStateMachine;
 
 
 @Config
+@Disabled
+@Deprecated
 public class ShooterTuningTeleOp {
     final static Pose defaultPose = new Pose(0, 0, Math.toRadians(90));
 

@@ -16,7 +16,6 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.hardware.pid.PoseDriveCalculator;
 import org.firstinspires.ftc.teamcode.robot.RobotAutonomous;
@@ -27,11 +26,11 @@ import dev.frozenmilk.dairy.mercurial.processes.Fiber;
 
 @Config
 public class Auto {
-    public static final MercurialFTC.RegisterableProgram redAuto = auto(Alliance.RED, HiveTargetSide.Right)
+    public static final MercurialFTC.RegisterableProgram redAuto = auto(HiveTargetSide.Right)
             .withName("Red Solo Auto")
             .withGroup("Competition");
 
-    public static final MercurialFTC.RegisterableProgram blueAuto = auto(Alliance.BLUE, HiveTargetSide.Right)
+    public static final MercurialFTC.RegisterableProgram blueAuto = auto(HiveTargetSide.Right)
             .withName("Blue Solo Auto")
             .withGroup("Competition");
 
@@ -40,17 +39,20 @@ public class Auto {
     public static double turretToleranceRad = Math.toRadians(5);
 
     public static PoseFactory poseFactory = PoseFactory.degrees();
-    public static Pose startPose = poseFactory.of(7, 14, -90);
-    public static Pose path1point1 = poseFactory.of(28, 95, 90);
-    public static Pose path1point2 = poseFactory.of(46.75, 122, 90);
+    public static Pose startPose = poseFactory.of(38, 7, 180);
+
+    public static Pose path1point1 = poseFactory.of(35, 90, 90);
+    public static Pose path1point2 = poseFactory.of(46.75, 118, 90);
+
+    public static Pose path2point1 = poseFactory.of(28, 95, 180);
+    public static Pose path2point2 = poseFactory.of(25, 46.75, 180);
 
     private static Telemetry.Item poseTelemetry;
     private static Telemetry.Item velocityTelemetry;
 
-    public static MercurialFTC.RegisterableProgram auto(Alliance alliance, HiveTargetSide startSide) {
+    public static MercurialFTC.RegisterableProgram auto(HiveTargetSide startSide) {
         return MercurialFTC.autonomous(ctx -> {
-            RobotAutonomous r = new RobotAutonomous(ctx, startSide, alliance);
-            ctx.telemetry().addData("Alliance", alliance);
+            RobotAutonomous r = new RobotAutonomous(ctx, startSide);
 
             poseTelemetry = ctx.telemetry().addData("Drivetrain/Pose", "unknown");
             velocityTelemetry = ctx.telemetry().addData("Drivetrain/Velocity", "unknown");
@@ -99,22 +101,45 @@ public class Auto {
 
                 // Tip 2: Intake and shoot first volley
                 exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Left)),
-                exec(() -> r.intake.fixedPower(0.8)),
+                exec(() -> r.intake.fixedPower(1)),
                 waitFor.bind(seconds(0.5)),
                 exec(() -> r.drivetrain.pid(new Pose(
-                        startPose.x(), 0, startPose.heading()
+                        0, startPose.y(), startPose.heading()
                 ), 0.5)),
-                waitFor.bind(seconds(0.3)),
+                waitFor.bind(seconds(0.6)),
                 waitUntil(() -> r.localizer.velocity().linSpeed() < 2),
                 r.drivetrain.followPathSync(() -> buildPath1(r.localizer.pose()), true),
-                exec(r.flowerWedge::setDown),
+                exec(() -> {
+                    r.flowerWedge.setDown();
+                    r.drivetrain.idle();
+                }),
                 shoot(r),
 
                 // Tip 2: Intake and shoot second volley
-                exec(() -> r.drivetrain.pid(new Pose(
-                        path1point2.x(), 150, path1point2.heading()
-                ), 0.3)),
+                exec(() -> {
+                    r.intake.fixedPower(1);
+                    r.drivetrain.pid(new Pose(
+                            path1point2.x(), 150, path1point2.heading()
+                    ), 0.3);
+                }),
                 waitFor.bind(seconds(2)),
+                shoot(r),
+
+                // Tip 2: Intake and shoot third volley
+                exec(r.flowerWedge::setDown),
+                r.drivetrain.followPathSync(() -> buildPath2(r.localizer.pose()), true),
+                exec(() -> {
+                    r.flowerWedge.setDown();
+                    r.drivetrain.idle();
+                    r.intake.fixedPower(1);
+                }),
+                exec(() -> r.drivetrain.pid(new Pose(
+                        0, path2point2.y(), path2point2.heading()
+                ), 0.5)),
+                waitFor.bind(seconds(0.3)),
+                waitUntil(() -> r.localizer.velocity().linSpeed() < 2),
+                waitFor.bind(seconds(2)),
+                r.drivetrain.followPathSync(() -> buildPath1(r.localizer.pose()), true),
                 shoot(r)
         );
     }
@@ -147,8 +172,15 @@ public class Auto {
 
     private static Path buildPath1(Pose currentPose) {
         return Paths.path(
-                Paths.line(currentPose, path1point1).linear(startPose, path1point1),
+                Paths.line(currentPose, path1point1).linear(currentPose, path1point1),
                 Paths.line(path1point1, path1point2).constant(path1point1)
+        );
+    }
+
+    private static Path buildPath2(Pose currentPose) {
+        return Paths.path(
+                Paths.line(currentPose, path2point1).linear(currentPose, path2point1),
+                Paths.line(path2point1, path2point2).constant(path2point1)
         );
     }
 }

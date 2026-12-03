@@ -23,10 +23,10 @@ public class Turret extends SwitchedStateMachine {
     public static Angle ANALOG_ENCODER_CENTER_POS = Angle.fromDegrees(-2);
     public static Angle TURRET_CENTER_ANGLE = Angle.fromRadians(-Math.PI);
     public static Angle TURRET_HALF_TRAVEL = Angle.fromDegrees(173);
-    public static double TURRET_OFFSET_SERVO_DELTA = -0.05;
+    public static double TURRET_OFFSET_SERVO_DELTA = 0;
     public static double offsetServos = 0.01;
     public static double AIM_TRIM_STEP_DEG = 2;
-    public static boolean SERVO_LEFT_INVERTED = false;
+    public static boolean SERVO_LEFT_INVERTED = true;
     public static boolean SERVO_RIGHT_INVERTED = false;
 
     private final CachedServoEx servoLeft;

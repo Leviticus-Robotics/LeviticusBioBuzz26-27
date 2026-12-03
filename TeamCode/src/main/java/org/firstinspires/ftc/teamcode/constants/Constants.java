@@ -37,12 +37,10 @@ public class Constants {
     public static double CENTER_TO_SIDE_INCH = 178.325 / 25.4;
     public static double CENTER_TO_FRONT_INCH = 299.0 / 25.4;
     public static double GAME_FIELD_LENGTH_INCH = 141.5;
-    // Alliance-relative poses, using the same start and reset coordinates for both OpModes.
-    public static Pose FAR_LEFT = new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_FRONT_INCH, GAME_FIELD_LENGTH_INCH - CENTER_TO_SIDE_INCH, 0);
-    public static Pose FAR_RIGHT = new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_FRONT_INCH, CENTER_TO_SIDE_INCH, 0);
-    public static Pose CLOSE_LEFT = new Pose(CENTER_TO_BACK_INCH, GAME_FIELD_LENGTH_INCH - CENTER_TO_SIDE_INCH, 0);
-    public static Pose CLOSE_RIGHT = new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, 0);
-
+    public static Pose FAR_LEFT_RESET = new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_FRONT_INCH, GAME_FIELD_LENGTH_INCH - CENTER_TO_SIDE_INCH, Math.toRadians(0));
+    public static Pose FAR_RIGHT_RESET = new Pose(GAME_FIELD_LENGTH_INCH - CENTER_TO_FRONT_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0));
+    public static Pose CLOSE_LEFT_RESET = new Pose(CENTER_TO_BACK_INCH, GAME_FIELD_LENGTH_INCH - CENTER_TO_SIDE_INCH, Math.toRadians(0));
+    public static Pose CLOSE_RIGHT_RESET = new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0));
     public static boolean useFusedLocalization = false;
     public static PoseVelocityProcessModel.Config fusionProcessModelConfig =
             PoseVelocityProcessModel.Config.defaults();

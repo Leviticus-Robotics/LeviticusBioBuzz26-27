@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.robot;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.constants.Constants;
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.helper.AngleHelper;
 import org.firstinspires.ftc.teamcode.helper.BallCounter;
@@ -47,11 +46,9 @@ public class RobotAutonomous {
     public final GobildaLightOutputs leds;
     public final BulkCacheDaemon bulkCacheDaemon;
     public final BallCounter ballCounter;
-    public final Alliance alliance;
 
     public final Telemetry.Item readyToStart;
-    public RobotAutonomous(Context ctx, HiveTargetSide startSide, Alliance alliance){
-        this.alliance = alliance;
+    public RobotAutonomous(Context ctx, HiveTargetSide startSide){
         drivetrain = new Drivetrain(ctx);
         voltageMonitor = new VoltageMonitor(ctx);
         localizer = Constants.createLocalizer(ctx.hardwareMap());

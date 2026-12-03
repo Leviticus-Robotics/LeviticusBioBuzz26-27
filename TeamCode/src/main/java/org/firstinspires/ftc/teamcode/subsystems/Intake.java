@@ -35,6 +35,7 @@ public class Intake extends MotorSubsystem {
     public static double POST_DETECTION_WAIT_MS = 0;//wait X ms in runTillTransferDetect() modes
     private final ElapsedTime detectionTimer = new ElapsedTime();
     boolean detectionDelayStated = false;
+    private static final long CACHE_DURATION_INTAKE = 30_000_000L;
     public Intake(Context ctx){
         startLine = ctx.telemetry().addLine("Intake");
         modeTelemtry = ctx.telemetry().addData("Mode", "unknown");
@@ -46,6 +47,8 @@ public class Intake extends MotorSubsystem {
         motor = new MotorEx(ctx.hardwareMap(), ConfigNames.intake);
         motor.motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         motor.setInverted(true);
+        motor.setCachingTolerance(0);
+        setCachingTime(CACHE_DURATION_INTAKE);
         if(usePIDCoefficients){
             motor.setVeloCoefficients(pidCoefficients[0], pidCoefficients[1], pidCoefficients[2]);
         }
@@ -98,15 +101,8 @@ public class Intake extends MotorSubsystem {
             modeTelemtry.setValue("Fixed Power (" + power + ")");
             motor.setRunMode(MotorEx.RunMode.RawPower);
             // goes at half speed after two balls detect
-//        }, self -> {
-//                if(!transferTwoBallsDetected()){
-            motor.set(power);
+            setPower(power);
             extraStateTelemetry.setValue("Full Power");
-//                }
-//                else{
-//                    motor.set(power / 2); // goes at half speed after two balls detect
-//                    extraStateTelemetry.setValue("Half Power (transfer balls detected)");
-//                }
                 return self;
         });
     }
@@ -150,14 +146,14 @@ public class Intake extends MotorSubsystem {
                     if(shouldTransferContinue()){
                         if(velocityRun) {
                             double voltage = currentVoltage > 0 && useVoltageCompensation() ? currentVoltage : MotorEx.REFERENCE_VOLTAGE;
-                            motor.set(target, voltage);
+                            setVelocity(target, voltage);
                         } else{
-                            motor.set(target);
+                            setPower(target);
                         }
                         extraStateTelemetry.setValue(detectionDelayStated ? "Detected. Finishing Transfer" : "Transfer on");
                     }
                     else {
-                        motor.set(0);
+                        setPower(0);
                         extraStateTelemetry.setValue("Transfer Wait");
                     }
                     intakePowerTelemery.setValue(motor.get());
