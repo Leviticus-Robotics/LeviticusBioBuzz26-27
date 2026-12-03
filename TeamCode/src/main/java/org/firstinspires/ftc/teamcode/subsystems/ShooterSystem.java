@@ -74,7 +74,7 @@ public class ShooterSystem extends SwitchedStateMachine {
         Objects.requireNonNull(side, "side");
         return entranceMode(previous -> {
             clearTargets();
-            turret.trackHeading();
+            turret.trackTargets();
             publishTargets(side, solver);
         }, self -> {
             publishTargets(side, solver);

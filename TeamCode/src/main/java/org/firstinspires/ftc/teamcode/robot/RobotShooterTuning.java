@@ -185,7 +185,7 @@ public class RobotShooterTuning {
     }
     public void testDistLUT(){
         shooterSystem.lutStatic(sideMachine.getSide());
-        shooter.followShotTargets();
+        shooter.trackTargets();
     }
 
     public static double hoodTestPosition = 0.5;

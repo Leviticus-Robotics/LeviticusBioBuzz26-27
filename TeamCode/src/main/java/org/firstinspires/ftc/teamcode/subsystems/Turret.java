@@ -35,7 +35,7 @@ public class Turret extends SwitchedStateMachine {
     private final Channel<Angle> headings = linkedSingleChannel();
     private final Mode startMode;
     private final Mode holdMode;
-    private final Mode trackingMode;
+    private final Mode trackTargetsMode;
 
     private Angle incrementalAngle;
     private Angle absoluteAngle;
@@ -55,7 +55,7 @@ public class Turret extends SwitchedStateMachine {
         startMode = resetCenter
                 ? rawPositionMode(SERVO_CENTER_POSITION + TURRET_OFFSET_SERVO_DELTA, false)
                 : holdMode;
-        trackingMode = entranceMode(previous -> {
+        trackTargetsMode = entranceMode(previous -> {
             stateTelemetry.setValue("Tracking heading");
             applyHeadingTarget();
         }, self -> {
@@ -70,8 +70,8 @@ public class Turret extends SwitchedStateMachine {
         return startMode;
     }
 
-    public void trackHeading() {
-        switchTo(trackingMode);
+    public void trackTargets() {
+        switchTo(trackTargetsMode);
     }
 
     Channel<Angle> headingsChannel() {
@@ -190,7 +190,7 @@ public class Turret extends SwitchedStateMachine {
 
     boolean isTrackingAtAngle(Angle heading, double toleranceRadians) {
         Angle expected = toTurretAngle(heading, aimTrimRadians);
-        return targetTurretAngle != null && mode() == trackingMode
+        return targetTurretAngle != null && mode() == trackTargetsMode
                 && Math.abs(targetTurretAngle.toRadians() - expected.toRadians()) <= toleranceRadians
                 && atAngle(expected, toleranceRadians);
     }

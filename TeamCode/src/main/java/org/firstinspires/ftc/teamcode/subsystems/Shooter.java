@@ -41,7 +41,7 @@ public class Shooter extends SwitchedStateMachine {
     private final Telemetry.Item stateTelemetry;
     private final Channel<Targets> targets = linkedSingleChannel();
     private final Mode idleMode;
-    private final Mode trackingMode;
+    private final Mode trackTargetsMode;
     private long nextMotorUpdateNanos = System.nanoTime();
     private double currentVoltage;
     private double currentTargetVelocity;
@@ -66,8 +66,8 @@ public class Shooter extends SwitchedStateMachine {
         }
 
         idleMode = fixedVelocityMode("Idle", some(0.0), none());
-        trackingMode = entranceMode(previous -> {
-            if (previous != trackingMode()) {
+        trackTargetsMode = entranceMode(previous -> {
+            if (previous != trackTargetsMode()) {
                 configureVelocityControl();
                 stateTelemetry.setValue("Following shot targets");
             }
@@ -111,16 +111,16 @@ public class Shooter extends SwitchedStateMachine {
         }));
     }
 
-    public void followShotTargets() {
-        switchTo(trackingMode);
+    public void trackTargets() {
+        switchTo(trackTargetsMode);
     }
 
     Channel<Targets> targetsChannel() {
         return targets;
     }
 
-    private Mode trackingMode() {
-        return trackingMode;
+    private Mode trackTargetsMode() {
+        return trackTargetsMode;
     }
 
     private Mode fixedVelocityMode(String name, Option<Double> velocity, Option<Double> hood) {
@@ -191,7 +191,7 @@ public class Shooter extends SwitchedStateMachine {
     }
 
     boolean isFollowingAtVelocity(double velocity, double tolerance) {
-        return currentTargetVelocity > 0 && mode() == trackingMode
+        return currentTargetVelocity > 0 && mode() == trackTargetsMode
                 && Math.abs(currentTargetVelocity - velocity) <= tolerance
                 && atVelocity(velocity, tolerance);
     }

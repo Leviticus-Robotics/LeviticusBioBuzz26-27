@@ -146,7 +146,7 @@ public class Auto {
 
     private static Builder<?> shoot(RobotAutonomous r) {
         return sequence(
-                exec(r.shooter::followShotTargets),
+                exec(r.shooter::trackTargets),
                 race(
                         waitUntil(() -> r.shooterSystem.isAtShootingTargetVelocity(shootingTolerance)),
                         waitFor.bind(seconds(3))

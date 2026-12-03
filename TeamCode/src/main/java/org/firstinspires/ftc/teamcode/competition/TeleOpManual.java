@@ -452,7 +452,7 @@ public class TeleOpManual {
                                                || ballCounter.totalBalls() > 1
                                                || transferGate.openPosition;
                                        if (shouldFollow != assistedShootingSettings.followingShotTargets) {
-                                           if (shouldFollow) shooter.followShotTargets();
+                                           if (shouldFollow) shooter.trackTargets();
                                            else shooter.fixedVelocity(none(), none());
                                            assistedShootingSettings.followingShotTargets = shouldFollow;
                                        }
