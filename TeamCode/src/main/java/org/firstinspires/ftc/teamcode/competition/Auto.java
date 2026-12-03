@@ -17,7 +17,7 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
-import org.firstinspires.ftc.teamcode.robot.RobotAutonomous;
+import org.firstinspires.ftc.teamcode.robot.RobotMain;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 import org.firstinspires.ftc.teamcode.competition.TeleOpManual;
 
@@ -51,7 +51,7 @@ public class Auto {
 
     public static MercurialFTC.RegisterableProgram auto(HiveTargetSide startSide) {
         return MercurialFTC.autonomous(ctx -> {
-            RobotAutonomous r = new RobotAutonomous(ctx, startSide);
+            RobotMain r = new RobotMain(ctx, startSide);
 
             poseTelemetry = ctx.telemetry().addData("Drivetrain/Pose", "unknown");
             velocityTelemetry = ctx.telemetry().addData("Drivetrain/Velocity", "unknown");
@@ -97,7 +97,7 @@ public class Auto {
         });
     }
 
-    private static Builder<?> pathing(RobotAutonomous r) {
+    private static Builder<?> pathing(RobotMain r) {
         return sequence(
                 // Tip 1
                 shoot(r),
@@ -150,7 +150,7 @@ public class Auto {
         );
     }
 
-    private static Builder<?> shoot(RobotAutonomous r) {
+    private static Builder<?> shoot(RobotMain r) {
         return sequence(
                 exec(r.shooter::trackTargets),
                 race(

@@ -27,7 +27,7 @@ import dev.frozenmilk.dairy.mercurial.continuations.Continuation;
 import dev.frozenmilk.dairy.mercurial.ftc.Context;
 import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 
-public class RobotAutonomous {
+public class RobotMain {
 
     public final Drivetrain drivetrain;
     public final VoltageMonitor voltageMonitor;
@@ -48,7 +48,23 @@ public class RobotAutonomous {
     public final BallCounter ballCounter;
 
     public final Telemetry.Item readyToStart;
-    public RobotAutonomous(Context ctx, HiveTargetSide startSide){
+    public Telemetry.Item transfer1DetectedTelemetry;
+    public Telemetry.Item transfer2DetectedTelemetry;
+    public Telemetry.Item intake1DetectedTelemetry;
+    public Telemetry.Item intake2DetectedTelemetry;
+    public Telemetry.Item ballCounterTelemetry;
+    public Telemetry.Item poseTelemetry;
+    public Telemetry.Item bulkCacheTelemetry;
+    public Telemetry.Item hiveTargetSideTelemetry;
+    public Telemetry.Item distanceFromGoal;
+    public Telemetry.Item shooterVelocity;
+    public Telemetry.Item shooterTargetVelocity;
+    public Telemetry.Item withinShootingToleranceTelemetry;
+    public Telemetry.Item withinTurretToleranceTelemetry;
+    public Telemetry.Item validShootPositionTelemetry;
+    public Telemetry.Item pollDurationTelemetry;
+    public Telemetry.Item averageFiberTimeTelemetry;
+    public RobotMain(Context ctx, HiveTargetSide startSide){
         drivetrain = new Drivetrain(ctx);
         voltageMonitor = new VoltageMonitor(ctx);
         localizer = Constants.createLocalizer(ctx.hardwareMap());
@@ -72,62 +88,61 @@ public class RobotAutonomous {
         );
 
         ctx.telemetry().addLine("-------------------------------");
-        Telemetry.Item transfer1DetectedTelemetry = ctx.telemetry().addData(
+        transfer1DetectedTelemetry = ctx.telemetry().addData(
                 "Transfer1", "unknown");
-        Telemetry.Item transfer2DetectedTelemetry = ctx.telemetry().addData(
+        transfer2DetectedTelemetry = ctx.telemetry().addData(
                 "Transfer2", "unknown"
         );
-        Telemetry.Item intake1DetectedTelemetry = ctx.telemetry().addData(
+        intake1DetectedTelemetry = ctx.telemetry().addData(
                 "Intake1", "unknown"
         );
-        Telemetry.Item intake2DetectedTelemetry  = ctx.telemetry().addData(
+        intake2DetectedTelemetry  = ctx.telemetry().addData(
                 "Intake2", "unknown"
         );
         ctx.telemetry().addLine("-------------------------------");
-        Telemetry.Item ballCounterTelemetry = ctx.telemetry().addData(
+        ballCounterTelemetry = ctx.telemetry().addData(
                 "BallCounter/Balls", "waiting");
-        Telemetry.Item poseTelemetry = ctx.telemetry().addData(
+        poseTelemetry = ctx.telemetry().addData(
                 "Pose", "waiting"
         );
-        Telemetry.Item bulkCacheTelemetry= ctx.telemetry().addData(
+        bulkCacheTelemetry= ctx.telemetry().addData(
                 "Bulk Cached", "unknown"
         );
-        Telemetry.Item hiveTargetSideTelemetry = ctx.telemetry().addData(
+        hiveTargetSideTelemetry = ctx.telemetry().addData(
                 "Hive Target Side", "unknown"
         );
         ctx.telemetry().addLine("-------------------------------");
-        Telemetry.Item distanceFromGoal = ctx.telemetry().addData(
+        distanceFromGoal = ctx.telemetry().addData(
                 "Distance from goal (In): ", "waiting"
         );
-        Telemetry.Item shooterVelocity = ctx.telemetry().addData(
+        shooterVelocity = ctx.telemetry().addData(
                 "Shooter Velocity (t/s): ", "waiting"
         );
-        Telemetry.Item shooterTargetVelocity = ctx.telemetry().addData(
+        shooterTargetVelocity = ctx.telemetry().addData(
                 "Shooter Target Vel (t/s): ", "waiting"
         );
 
         ctx.telemetry().addLine("-------------------------------");
-        Telemetry.Item withinShootingToleranceTelemetry = ctx.telemetry().addData(
+        withinShootingToleranceTelemetry = ctx.telemetry().addData(
                 "Shooting/tolerance: ", "unknown"
         );
-        Telemetry.Item withinTurretToleranceTelemetry = ctx.telemetry().addData(
+        withinTurretToleranceTelemetry = ctx.telemetry().addData(
                 "Turret/tolerance: ", "unknown"
         );
-        Telemetry.Item validShootPositionTelemetry = ctx.telemetry().addData(
+        validShootPositionTelemetry = ctx.telemetry().addData(
                 "Valid shoot Pos: ", "unknown"
         );
 
 
         ctx.telemetry().addLine("-------------------------------");
-        Telemetry.Item pollDurationTelemetry = ctx.telemetry().addData(
+        pollDurationTelemetry = ctx.telemetry().addData(
                 "Loop Times (sec)", ctx.scheduler().getPollDurationSeconds()
         );
-        Telemetry.Item averageFiberTimeTelemetry = ctx.telemetry().addData(
+        averageFiberTimeTelemetry = ctx.telemetry().addData(
                 "Avg Fiber time (sec)", ctx.scheduler().getAverageFiberDurationSeconds()
         );
 
         ctx.telemetry().addLine("-------------------------------");
-
 
         //bulk cache telemetry update
         bulkCacheDaemon.addHandler(event -> {
@@ -159,10 +174,10 @@ public class RobotAutonomous {
 //                shooter,
 //                shooter::updateVoltage
 //        ));
-        voltageMonitor.addHandler(EventManager.forwardTo(
-                transfer,
-                transfer::updateVoltage
-        ));
+//        voltageMonitor.addHandler(EventManager.forwardTo(
+//                transfer,
+//                transfer::updateVoltage
+//        ));
 
         EventManager.Handler<SensorEvent> ledHandler = evt -> {
             ballCounter.updateCount();

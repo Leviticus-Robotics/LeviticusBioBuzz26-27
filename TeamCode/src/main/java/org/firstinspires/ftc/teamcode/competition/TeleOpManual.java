@@ -7,6 +7,7 @@ import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.express
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.ifThen;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.loop;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.noop;
+import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.race;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.seconds;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.sequence;
 import static dev.frozenmilk.dairy.mercurial.continuations.Continuations.waitFor;
@@ -26,6 +27,7 @@ import org.firstinspires.ftc.teamcode.helper.AngleHelper;
 import org.firstinspires.ftc.teamcode.helper.BallCounter;
 import org.firstinspires.ftc.teamcode.helper.SensorEvent;
 import org.firstinspires.ftc.teamcode.localization.mercurial.MercurialLocalizer;
+import org.firstinspires.ftc.teamcode.robot.RobotMain;
 import org.firstinspires.ftc.teamcode.sensor.HiveSideHelper;
 import org.firstinspires.ftc.teamcode.sensor.IntakeBallSensors;
 import org.firstinspires.ftc.teamcode.sensor.TransferSensors;
@@ -43,6 +45,7 @@ import org.firstinspires.ftc.teamcode.subsystems.TransferGate;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 import org.firstinspires.ftc.teamcode.util.Angle;
 
+import dev.frozenmilk.dairy.mercurial.continuations.Continuation;
 import dev.frozenmilk.dairy.mercurial.ftc.GamepadD;
 import dev.frozenmilk.dairy.mercurial.ftc.MercurialFTC;
 import dev.frozenmilk.dairy.mercurial.processes.EventManager;
@@ -81,173 +84,7 @@ public class TeleOpManual {
 
                     ctx.telemetry().addLine("-------------------------------");
 
-                    Drivetrain drivetrain = new Drivetrain(ctx);
-//                    VoltageMonitor voltageMonitor = new VoltageMonitor(ctx);
-                    MercurialLocalizer localizer = new MercurialLocalizer(Constants.createLocalizer(ctx.hardwareMap()));
-                    localizer.setPose(startPose);
-                    Turret turret = new Turret(ctx, true);
-                    TurretEncoder turretEncoder = new TurretEncoder(ctx);
-                    Shooter shooter = new Shooter(ctx);
-                    ShooterSystem shooterSystem = new ShooterSystem(shooter, turret);
-                    Intake intake = new Intake(ctx);
-                    Transfer transfer = new Transfer(ctx);
-                    TransferGate transferGate = new TransferGate(ctx);
-                    TransferSensors transferSensors = new TransferSensors(ctx);
-                    IntakeBallSensors intakeSensors = new IntakeBallSensors(ctx);
-                    BallCounter ballCounter = new BallCounter(intake, transfer);
-                    FlowerWedge flowerWedge = new FlowerWedge(ctx);
-                    HiveSideHelper hiveSideHelper = new HiveSideHelper(startSide);
-                    BulkCacheDaemon bulkCacheDaemon = new BulkCacheDaemon(ctx);
-                    GobildaLightOutputs leds = new GobildaLightOutputs(ctx);
-
-                    ctx.telemetry().addLine("-------------------------------");
-                    Telemetry.Item transfer1DetectedTelemetry = ctx.telemetry().addData(
-                            "Transfer1", "unknown");
-                    Telemetry.Item transfer2DetectedTelemetry = ctx.telemetry().addData(
-                            "Transfer2", "unknown"
-                    );
-                    Telemetry.Item intake1DetectedTelemetry = ctx.telemetry().addData(
-                            "Intake1", "unknown"
-                    );
-                    Telemetry.Item intake2DetectedTelemetry  = ctx.telemetry().addData(
-                            "Intake2", "unknown"
-                    );
-                    ctx.telemetry().addLine("-------------------------------");
-                    Telemetry.Item ballCounterTelemetry = ctx.telemetry().addData(
-                            "BallCounter/Balls", "waiting");
-                    Telemetry.Item poseTelemetry = ctx.telemetry().addData(
-                            "Pose", "waiting"
-                    );
-                    Telemetry.Item bulkCacheTelemetry= ctx.telemetry().addData(
-                            "Bulk Cached", "unknown"
-                    );
-                    Telemetry.Item hiveTargetSideTelemetry = ctx.telemetry().addData(
-                            "Hive Target Side", "unknown"
-                    );
-                    ctx.telemetry().addLine("-------------------------------");
-                    Telemetry.Item distanceFromGoal = ctx.telemetry().addData(
-                            "Distance from goal (In): ", "waiting"
-                    );
-                    Telemetry.Item shooterVelocity = ctx.telemetry().addData(
-                            "Shooter Velocity (t/s): ", "waiting"
-                    );
-                    Telemetry.Item shooterTargetVelocity = ctx.telemetry().addData(
-                            "Shooter Target Vel (t/s): ", "waiting"
-                    );
-
-                    ctx.telemetry().addLine("-------------------------------");
-                    Telemetry.Item withinShootingToleranceTelemetry = ctx.telemetry().addData(
-                            "Shooting/tolerance: ", "unknown"
-                    );
-                    Telemetry.Item withinTurretToleranceTelemetry = ctx.telemetry().addData(
-                            "Turret/tolerance: ", "unknown"
-                    );
-                    Telemetry.Item validShootPositionTelemetry = ctx.telemetry().addData(
-                            "Valid shoot Pos: ", "unknown"
-                    );
-
-
-                    ctx.telemetry().addLine("-------------------------------");
-                    Telemetry.Item pollDurationTelemetry = ctx.telemetry().addData(
-                            "Loop Times (sec)", ctx.scheduler().getPollDurationSeconds()
-                    );
-                    Telemetry.Item averageFiberTimeTelemetry = ctx.telemetry().addData(
-                            "Avg Fiber time (sec)", ctx.scheduler().getAverageFiberDurationSeconds()
-                    );
-
-                    ctx.telemetry().addLine("-------------------------------");
-
-                    bulkCacheDaemon.addHandler(event -> {
-                        bulkCacheTelemetry.setValue(event);
-                        return EventManager.EventHandled.ok();
-                    });
-
-                    localizer.addHandler(event -> {
-                        drivetrain.sendMotionState(event);
-                        poseTelemetry.setValue(event.pose());
-                        shooterSystem.sendMotionState(event);
-                        return EventManager.EventHandled.ok();
-                    });
-
-                    //send turret angles to turret
-
-                    turretEncoder.addHandler(event -> {
-                        if(event.getAngleType() == AngleHelper.AngleType.Absolute){
-                            turret.updateAbsoluteAngle(event.getAngle());
-                        }
-                        else if(event.getAngleType() == AngleHelper.AngleType.Incremental){
-                            turret.updateIncrementalAngle(event.getAngle());
-                        }
-                        return EventManager.EventHandled.ok();
-                    });
-
-                    //send voltage to shooter & transfer state machines
-//                    voltageMonitor.addHandler(EventManager.forwardTo(
-//                            shooter,
-//                            shooter::updateVoltage
-//                    ));
-//                    voltageMonitor.addHandler(EventManager.forwardTo(
-//                            transfer,
-//                            transfer::updateVoltage
-//                    ));
-                    EventManager.Handler<SensorEvent> changeLeds= evt -> {
-                        ballCounter.updateCount();
-                        int numBalls = ballCounter.totalBalls();
-                        switch(numBalls){
-                            case 4:
-                                leds.setSolidColor(GobildaLightOutputs.ColorMode.Green);
-                                break;
-                            case 3:
-                                leds.setSolidColor(GobildaLightOutputs.ColorMode.Orange);
-                                break;
-                            case 2:
-                                leds.setSolidColor(GobildaLightOutputs.ColorMode.Blue);
-                                break;
-                            case 1:
-                                leds.setSolidColor(GobildaLightOutputs.ColorMode.Red);
-                                break;
-                            default:
-                                leds.setSolidColor(GobildaLightOutputs.ColorMode.Black);
-                                break;
-                        }
-                        return EventManager.EventHandled.ok();
-                    };
-                    transferSensors.addHandler(event -> {
-                        if(event.sensorNum == 1){
-                            transfer.updateBreaker1(event.interrupted);
-                            intake.updateTransfer1(event.interrupted);
-                            transfer1DetectedTelemetry.setValue(event.interrupted);
-                        } else{
-                            transfer.updateBreaker2(event.interrupted);
-                            intake.updateTransfer2(event.interrupted);
-                            transfer2DetectedTelemetry.setValue(event.interrupted);
-                        }
-                        ballCounter.updateCount();
-                        ballCounterTelemetry.setValue(ballCounter.totalBalls());
-                        return EventManager.EventHandled.ok();
-                    });
-                    transferSensors.addHandler(changeLeds);
-                    intakeSensors.addHandler(event -> {
-                        if(event.sensorNum == 1){
-                            intake.updateIntake1(event.interrupted);
-                            intake1DetectedTelemetry.setValue(event.interrupted);
-                        } else{
-                            intake.updateIntake2(event.interrupted);
-                            intake2DetectedTelemetry.setValue(event.interrupted);
-                        }
-                        ballCounter.updateCount();
-                        ballCounterTelemetry.setValue(ballCounter.totalBalls());
-                        return EventManager.EventHandled.ok();
-                    });
-                    intakeSensors.addHandler(changeLeds);
-
-                    hiveSideHelper.addHandler(event -> {
-                        hiveTargetSideTelemetry.setValue(event);
-                        if(ctx.inLoop()) {
-                            shooterSystem.lutStatic(event);
-                        }
-                        return EventManager.EventHandled.ok();
-                    });
+                    RobotMain r = new RobotMain(ctx, startSide);
                     class AssitedShooting{
                         boolean waiting = false;
                         boolean feeding = false;
@@ -273,10 +110,10 @@ public class TeleOpManual {
                             GamepadD.gamepad1Handler(event -> {
                                 if (event.dpadDownWasPressed()) {
                                     driveSettings.fieldCentric = !driveSettings.fieldCentric;
-                                    if (driveSettings.fieldCentric) drivetrain.fieldCentric();
-                                    else drivetrain.robotCentric();
+                                    if (driveSettings.fieldCentric) r.drivetrain.fieldCentric();
+                                    else r.drivetrain.robotCentric();
                                 }
-                                drivetrain.sendPowers(
+                                r.drivetrain.sendPowers(
                                         -event.leftStickY(),
                                         -event.leftStickX(),
                                         -event.rightStickX()* turningSensitivityMultiplier);
@@ -291,34 +128,35 @@ public class TeleOpManual {
                                         assistedShootingSettings.feeding = false;
                                         manualShootingSettings.waiting = true;
                                         manualShootingSettings.feeding = false;
-                                        transferGate.setOpen();
-                                        intake.fixedPower(0);
-                                        transfer.fixedPower(0);
+                                        r.transferGate.setOpen();
+                                        r.intake.fixedPower(0);
+                                        r.transfer.fixedPower(0);
+
                                     }
                                     else if(event.rightBumperWasPressed()) {//intake
                                         assistedShootingSettings.waiting = false;
                                         assistedShootingSettings.feeding = false;
                                         manualShootingSettings.waiting = false;
                                         manualShootingSettings.feeding = false;
-                                        intake.runPowerTillDetection(fixedIntakePower);
-                                        transfer.runVelocityTillDetection(transferTargetVelocity);
-                                        transferGate.setClosed();
+                                        r.intake.runPowerTillDetection(fixedIntakePower);
+                                        r.transfer.runVelocityTillDetection(transferTargetVelocity);
+                                        r.transferGate.setClosed();
                                     } else if(event.rightTriggerPassedOver(0.2)){//reverse intake
                                         assistedShootingSettings.waiting = false;
                                         assistedShootingSettings.feeding = false;
                                         manualShootingSettings.waiting = false;
                                         manualShootingSettings.feeding = false;
-                                        intake.fixedPower(-1);
-                                        transfer.fixedPower(-1);
-                                        transferGate.setOpen();
+                                        r.intake.fixedPower(-1);
+                                        r.transfer.fixedPower(-1);
+                                        r.transferGate.setOpen();
                                     } else if(event.dpadLeftWasPressed()){//assisted shooting: wait for criteria bfore shooting
                                         assistedShootingSettings.waiting = true;
                                         assistedShootingSettings.feeding = false;
                                         manualShootingSettings.waiting = false;
                                         manualShootingSettings.feeding = false;
-                                        transferGate.setClosed();
-                                        intake.fixedPower(0);
-                                        transfer.fixedPower(0);
+                                        r.transferGate.setClosed();
+                                        r.intake.fixedPower(0);
+                                        r.transfer.fixedPower(0);
                                     }
                                     if(event.leftBumperWasReleased()
                                             || event.rightBumperWasReleased()
@@ -330,9 +168,9 @@ public class TeleOpManual {
                                         assistedShootingSettings.feeding = false;
                                         manualShootingSettings.waiting = false;
                                         manualShootingSettings.feeding = false;
-                                        intake.fixedPower(0);
-                                        transfer.fixedPower(0);
-                                        transferGate.setClosed();
+                                        r.intake.fixedPower(0);
+                                        r.transfer.fixedPower(0);
+                                        r.transferGate.setClosed();
                                     }
                                     return EventManager.EventHandled.ok();
                                 }
@@ -344,8 +182,8 @@ public class TeleOpManual {
                     EventManager.Handler<GamepadD.Delta> flowerMechHandler =
                         GamepadD.gamepad1Handler(event -> {
                             if(event.leftTriggerPassedOver(0.5)){
-                                if (flowerWedge.isDown) flowerWedge.setUp();
-                                else flowerWedge.setDown();
+                                if (r.flowerWedge.isDown) r.flowerWedge.setUp();
+                                else r.flowerWedge.setDown();
                             }
                             return EventManager.EventHandled.ok();
                         }
@@ -354,13 +192,13 @@ public class TeleOpManual {
                     EventManager.Handler<GamepadD.Delta> resetPoseHandler =
                             GamepadD.gamepad1Handler(event -> {
                                 if(event.squareWasPressed() && resetPose.resetAllowed){
-                                    localizer.setPose(FAR_LEFT_RESET);
+                                    r.localizer.setPose(FAR_LEFT_RESET);
                                 } else if(event.triangleWasPressed() && resetPose.resetAllowed){
-                                    localizer.setPose(FAR_RIGHT_RESET);
+                                    r.localizer.setPose(FAR_RIGHT_RESET);
                                 } else if(event.crossWasPressed() &&  resetPose.resetAllowed){
-                                    localizer.setPose(CLOSE_LEFT_RESET);
+                                    r.localizer.setPose(CLOSE_LEFT_RESET);
                                 } else if(event.circleWasPressed() &&  resetPose.resetAllowed){
-                                    localizer.setPose(CLOSE_RIGHT_RESET);
+                                    r.localizer.setPose(CLOSE_RIGHT_RESET);
                                 }
                                 return EventManager.EventHandled.ok();
                             }
@@ -381,13 +219,13 @@ public class TeleOpManual {
                     EventManager.Handler<GamepadD.Delta> turretTrimhandler =
                             GamepadD.gamepad2Handler(event -> {
                                 if(event.dpadRightWasPressed()){
-                                    turret.adjustAimTrimDeg(Turret.AIM_TRIM_STEP_DEG);
+                                    r.turret.adjustAimTrimDeg(Turret.AIM_TRIM_STEP_DEG);
                                 }
                                 if(event.dpadLeftWasPressed()){
-                                    turret.adjustAimTrimDeg(-Turret.AIM_TRIM_STEP_DEG);
+                                    r.turret.adjustAimTrimDeg(-Turret.AIM_TRIM_STEP_DEG);
                                 }
                                 if(event.dpadDownWasPressed()){
-                                    turret.resetAimTrim();
+                                    r.turret.resetAimTrim();
                                 }
                                 return EventManager.EventHandled.ok();
                             }
@@ -396,14 +234,14 @@ public class TeleOpManual {
 
                     //reset turret start fiber, init turret mechnaism
                     expression((scope, _self) -> {
-                        scope.runExec(() -> turret.setRawPosition(Turret.SERVO_CENTER_POSITION + Turret.TURRET_OFFSET_SERVO_DELTA, false));
+                        scope.runExec(() -> r.turret.setRawPosition(Turret.SERVO_CENTER_POSITION + Turret.TURRET_OFFSET_SERVO_DELTA, false));
                         scope.run(waitFor.bind(seconds(2)));
-                        scope.runExec(() -> turretEncoder.zeroIncremental());
-                        scope.runExec(() -> turretEncoder.resetFromAbsolute());
+                        scope.runExec(() -> r.turretEncoder.zeroIncremental());
+                        scope.runExec(() -> r.turretEncoder.resetFromAbsolute());
                         scope.run(waitFor.bind(seconds(3)));
                         scope.runExec(() -> readyToStart.setValue("Ready"));
-                        scope.runExec(() -> drivetrain.fieldCentric());
-                        scope.runExec(() -> shooter.setInitPulledVoltage(ctx.hardwareMap().voltageSensor.iterator().next().getVoltage()));
+                        scope.runExec(() -> r.drivetrain.fieldCentric());
+                        scope.runExec(() -> r.shooter.setInitPulledVoltage(ctx.hardwareMap().voltageSensor.iterator().next().getVoltage()));
                         return noop;
                     }).spawnable().spawnLink();
 
@@ -411,8 +249,8 @@ public class TeleOpManual {
 
 
                     //remove telemetry
-                    shooterSystem.lutStatic(hiveSideHelper.getSide());
-                    shooter.fixedVelocity(none(), none());
+                    r.shooterSystem.lutStatic(r.hiveSideHelper.getSide());
+                    r.shooter.fixedVelocity(none(), none());
 
                     ctx.telemetry().removeLine(instructions1);
                     ctx.telemetry().removeLine(instructions2);
@@ -436,9 +274,9 @@ public class TeleOpManual {
                     loop(
                             sequence(
                                 ifThen(
-                                        ()-> localizer.pose().y() >= GAME_FIELD_LENGTH_INCH / 2.0,
-                                        exec(() -> hiveSideHelper.setSide(HiveTargetSide.Left)),
-                                        exec(()-> hiveSideHelper.setSide(HiveTargetSide.Right))
+                                        ()-> r.localizer.pose().y() >= GAME_FIELD_LENGTH_INCH / 2.0,
+                                        exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Left)),
+                                        exec(()-> r.hiveSideHelper.setSide(HiveTargetSide.Right))
                                 ),
                                 waitFor.bind(seconds(0.10))
                             )
@@ -450,25 +288,25 @@ public class TeleOpManual {
                            sequence(
                                    exec(() -> {
                                        boolean shouldFollow = assistedShootingSettings.waiting
-                                               || ballCounter.totalBalls() > 1
-                                               || transferGate.openPosition;
+                                               || r.ballCounter.totalBalls() > 1
+                                               || r.transferGate.openPosition;
                                        if (shouldFollow != assistedShootingSettings.followingShotTargets) {
-                                           if (shouldFollow) shooter.trackTargets();
-                                           else shooter.fixedVelocity(none(), none());
+                                           if (shouldFollow) r.shooter.trackTargets();
+                                           else r.shooter.fixedVelocity(none(), none());
                                            assistedShootingSettings.followingShotTargets = shouldFollow;
                                        }
                                    }),
                                    ifThen(
                                             ()-> assistedShootingSettings.waiting
                                                 && !assistedShootingSettings.feeding
-                                                && shooterSystem.isAtShootingTargetVelocity(shootingTolerance),
+                                                && r.shooterSystem.isAtShootingTargetVelocity(shootingTolerance),
 //                                                && turret.isAtAngle(turretToleranceRad),
 //                                                && shooterSystem.isValidShootPosition(hiveSideHelper.getSide()),
                                             exec(()->{
                                                 assistedShootingSettings.feeding = true;
-                                               transferGate.setOpen();
-                                               intake.fixedPower(1);
-                                               transfer.fixedPower(1);
+                                               r.transferGate.setOpen();
+                                               r.intake.fixedPower(1);
+                                               r.transfer.fixedPower(1);
                                             }
                                    )
 //                                   waitFor.bind(seconds(0.10))
@@ -486,8 +324,8 @@ public class TeleOpManual {
 //                                                    () -> manualShootingSettings.waiting,
                                                     exec(()-> {
                                                         manualShootingSettings.feeding = true;
-                                                        transfer.fixedPower(1);
-                                                        intake.fixedPower(1);
+                                                        r.transfer.fixedPower(1);
+                                                        r.intake.fixedPower(1);
                                                     })
 //                                            )
 //                                    )
@@ -498,17 +336,17 @@ public class TeleOpManual {
                     //update telemetry
                     loop(
                             sequence(
-                                    exec(()-> withinShootingToleranceTelemetry.setValue(shooterSystem.isAtShootingTargetVelocity(shootingTolerance))),
-                                    exec(()-> withinTurretToleranceTelemetry.setValue(turret.isAtAngle(turretToleranceRad))),
-                                    exec(()-> validShootPositionTelemetry.setValue(shooterSystem.isValidShootPosition(hiveSideHelper.getSide()))),
-                                    exec(() -> distanceFromGoal.setValue(shooterSystem.getDistanceFromGoal())),
-                                    exec(()-> shooterVelocity.setValue(shooter.getVelocity())),
-                                    exec(()-> shooterTargetVelocity.setValue(shooterSystem.getShootingTargetVelocity())),
-                                    exec(()-> pollDurationTelemetry.setValue(ctx.scheduler().getPollDurationSeconds())),
-                                    exec(()-> averageFiberTimeTelemetry.setValue(ctx.scheduler().getAverageFiberDurationSeconds())),
-                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter vel", shooter.getVelocity())),
-                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("transfer vel", transfer.getVelocity())),
-                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter velocity setpoint", shooter.getCurrentTargetVelocity())),
+                                    exec(()-> r.withinShootingToleranceTelemetry.setValue(r.shooterSystem.isAtShootingTargetVelocity(shootingTolerance))),
+                                    exec(()-> r.withinTurretToleranceTelemetry.setValue(r.turret.isAtAngle(turretToleranceRad))),
+                                    exec(()-> r.validShootPositionTelemetry.setValue(r.shooterSystem.isValidShootPosition(r.hiveSideHelper.getSide()))),
+                                    exec(() -> r.distanceFromGoal.setValue(r.shooterSystem.getDistanceFromGoal())),
+                                    exec(()-> r.shooterVelocity.setValue(r.shooter.getVelocity())),
+                                    exec(()-> r.shooterTargetVelocity.setValue(r.shooterSystem.getShootingTargetVelocity())),
+                                    exec(()-> r.pollDurationTelemetry.setValue(ctx.scheduler().getPollDurationSeconds())),
+                                    exec(()-> r.averageFiberTimeTelemetry.setValue(ctx.scheduler().getAverageFiberDurationSeconds())),
+                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter vel", r.shooter.getVelocity())),
+                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("transfer vel", r.transfer.getVelocity())),
+                                    exec(() -> FtcDashboard.getInstance().getTelemetry().addData("shooter velocity setpoint", r.shooter.getCurrentTargetVelocity())),
 
                                     exec(() -> FtcDashboard.getInstance().getTelemetry().update())
 //                                    waitFor.bind(seconds(0.20))
@@ -522,6 +360,34 @@ public class TeleOpManual {
                     return null;
 
                 }
+
+
+        );
+    }
+
+    private static Continuation.Builder<?> shoot(RobotMain r) {
+        return sequence(
+                exec(r.shooter::trackTargets),
+                race(
+                        waitUntil(() -> r.shooterSystem.isAtShootingTargetVelocity(shootingTolerance)),
+                        waitFor.bind(seconds(3))
+                ),
+                exec(r.transferGate::setOpen),
+                waitFor.bind(seconds(0.1)),
+                exec(() -> {
+                    r.transfer.fixedPower(1);
+                    r.intake.fixedPower(1);
+                }),
+                race(
+                        waitFor.bind(seconds(0.5)),
+                        waitUntil(r.ballCounter::noBalls)
+                ),
+                exec(() -> {
+                    r.transfer.off();
+                    r.intake.off();
+                    r.transferGate.setClosed();
+                    r.shooter.fixedVelocity(none(), none());
+                })
         );
     }
 
