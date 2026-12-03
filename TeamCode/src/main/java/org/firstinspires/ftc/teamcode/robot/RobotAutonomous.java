@@ -155,10 +155,10 @@ public class RobotAutonomous {
         });
 
         //send voltage to shooter & transfer
-        voltageMonitor.addHandler(EventManager.forwardTo(
-                shooter,
-                shooter::updateVoltage
-        ));
+//        voltageMonitor.addHandler(EventManager.forwardTo(
+//                shooter,
+//                shooter::updateVoltage
+//        ));
         voltageMonitor.addHandler(EventManager.forwardTo(
                 transfer,
                 transfer::updateVoltage

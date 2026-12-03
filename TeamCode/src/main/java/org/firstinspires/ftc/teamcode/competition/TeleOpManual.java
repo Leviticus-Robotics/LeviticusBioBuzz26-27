@@ -403,6 +403,7 @@ public class TeleOpManual {
                         scope.run(waitFor.bind(seconds(3)));
                         scope.runExec(() -> readyToStart.setValue("Ready"));
                         scope.runExec(() -> drivetrain.fieldCentric());
+                        scope.runExec(() -> shooter.setInitPulledVoltage(ctx.hardwareMap().voltageSensor.iterator().next().getVoltage()));
                         return noop;
                     }).spawnable().spawnLink();
 

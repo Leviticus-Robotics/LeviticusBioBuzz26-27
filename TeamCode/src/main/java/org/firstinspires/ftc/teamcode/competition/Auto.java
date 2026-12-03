@@ -17,13 +17,12 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
-import org.firstinspires.ftc.teamcode.hardware.pid.PoseDriveCalculator;
 import org.firstinspires.ftc.teamcode.robot.RobotAutonomous;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
+import org.firstinspires.ftc.teamcode.competition.TeleOpManual;
 
 import dev.frozenmilk.dairy.mercurial.ftc.MercurialFTC;
 import dev.frozenmilk.dairy.mercurial.processes.Fiber;
-
 @Config
 public class Auto {
     public static final MercurialFTC.RegisterableProgram redAuto = auto(HiveTargetSide.Right)
@@ -64,7 +63,7 @@ public class Auto {
                     )
             ).spawnable().spawnLink();
 
-            //reset pose & turret & encoder
+            //reset pose & turret & encoder & send init voltage to shooter
             Fiber<Object> calibration = expression((scope, _self) -> {
                 scope.run(waitFor.bind(seconds(1)));
                 scope.runExec(() -> r.localizer.setPose(startPose));
@@ -74,6 +73,7 @@ public class Auto {
                 scope.runExec(r.turretEncoder::resetFromAbsolute);
                 scope.run(waitFor.bind(seconds(1)));
                 scope.runExec(() -> r.readyToStart.setValue("Ready"));
+                scope.runExec(() -> r.shooter.setInitPulledVoltage(ctx.hardwareMap().voltageSensor.iterator().next().getVoltage()));
                 return noop;
             }).spawnable().spawnLink();
 
@@ -83,14 +83,17 @@ public class Auto {
             expression((scope, self) -> {
                 scope.run(await.<Object>expect().bind(() -> calibration));
 
-                return sequence(
-                        exec(() -> r.shooterSystem.lutStatic(r.hiveSideHelper.getSide())),
-                        pathing(r)
+                return race(
+                        sequence(
+                            exec(() -> r.shooterSystem.lutStatic(r.hiveSideHelper.getSide())),
+                            pathing(r)
+                        ),
+                        waitFor.bind(seconds(29))
                 );
             }).spawnable().spawnLink();
 
             ctx.dropToScheduler();
-            return null;
+            return TeleOpManual.teleOp(r.localizer.pose(), r.hiveSideHelper.getSide());
         });
     }
 
@@ -101,7 +104,8 @@ public class Auto {
 
                 // Tip 2: Intake and shoot first volley
                 exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Left)),
-                exec(() -> r.intake.fixedPower(1)),
+                exec(() -> r.intake.runPowerTillDetection(1)),
+                exec(() -> r.transfer.runPowerTillDetection(1)),
                 waitFor.bind(seconds(0.5)),
                 exec(() -> r.drivetrain.pid(new Pose(
                         0, startPose.y(), startPose.heading()
@@ -117,7 +121,8 @@ public class Auto {
 
                 // Tip 2: Intake and shoot second volley
                 exec(() -> {
-                    r.intake.fixedPower(1);
+                    r.intake.runPowerTillDetection(1);
+                    r.transfer.runPowerTillDetection(1);
                     r.drivetrain.pid(new Pose(
                             path1point2.x(), 150, path1point2.heading()
                     ), 0.3);
@@ -131,7 +136,8 @@ public class Auto {
                 exec(() -> {
                     r.flowerWedge.setDown();
                     r.drivetrain.idle();
-                    r.intake.fixedPower(1);
+                    r.intake.runPowerTillDetection(1);
+                    r.transfer.runPowerTillDetection(1);
                 }),
                 exec(() -> r.drivetrain.pid(new Pose(
                         0, path2point2.y(), path2point2.heading()
@@ -154,7 +160,7 @@ public class Auto {
                 exec(r.transferGate::setOpen),
                 waitFor.bind(seconds(0.1)),
                 exec(() -> {
-                    r.transfer.fixedVelocity(transferTargetVelocity);
+                    r.transfer.fixedPower(1);
                     r.intake.fixedPower(1);
                 }),
                 race(

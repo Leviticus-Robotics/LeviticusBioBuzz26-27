@@ -32,6 +32,7 @@ public class Shooter extends SwitchedStateMachine {
     public static double DEFAULT_VELOCITY = 800;
     public static double DEFAULT_HOOD = 0.5;
     public static double DEFAULT_TOLERANCE = 50;
+    public double initPulledVoltage = 0;
 
     private static final long MOTOR_UPDATE_INTERVAL_NANOS = 15_000_000L;
 
@@ -45,6 +46,8 @@ public class Shooter extends SwitchedStateMachine {
     private long nextMotorUpdateNanos = System.nanoTime();
     private double currentVoltage;
     private double currentTargetVelocity;
+    boolean useInitVoltage = true;
+    //use init voltage and not current voltage in controller
 
     public Shooter(Context ctx) {
         stateTelemetry = ctx.telemetry().addData("Shooter state", "initializing");
@@ -157,8 +160,14 @@ public class Shooter extends SwitchedStateMachine {
                 shooterLeft.setPowerUncached(0);
                 shooterRight.setPowerUncached(0);
             } else {
-                double voltage = Double.isFinite(currentVoltage) && currentVoltage > 0
-                        ? currentVoltage : MotorEx.REFERENCE_VOLTAGE;
+                double voltage;
+                if(useInitVoltage) {
+                    voltage = Double.isFinite(initPulledVoltage) && initPulledVoltage > 0
+                            ? initPulledVoltage : MotorEx.REFERENCE_VOLTAGE;
+                } else{
+                    voltage = Double.isFinite(currentVoltage) && currentVoltage > 0
+                            ? currentVoltage : MotorEx.REFERENCE_VOLTAGE;
+                }
                 // Only the left motor has an encoder. Update both motors together.
                 shooterLeft.set(currentTargetVelocity, voltage);
                 shooterRight.setPowerUncached(shooterLeft.getLastPower());
@@ -209,5 +218,9 @@ public class Shooter extends SwitchedStateMachine {
             this.velocity = velocity;
             this.hood = hood;
         }
+    }
+
+    public void setInitPulledVoltage(double voltage){
+        initPulledVoltage = voltage;
     }
 }
