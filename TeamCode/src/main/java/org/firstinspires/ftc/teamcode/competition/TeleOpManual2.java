@@ -80,13 +80,14 @@ public class TeleOpManual2 {
                     class ResetPose{
                         boolean resetAllowed = false;
                     }
+
                     ShootingFiberState shootingFiber = new ShootingFiberState();
                     ResetPose resetPose = new ResetPose();
                     DriveSettings driveSettings = new DriveSettings();
 
                     EventManager.Handler<GamepadD.Delta> drivetrainHandler =
                             GamepadD.gamepad1Handler(event -> {
-                                if (event.dpadDownWasPressed()) {
+                                if (event.optionsWasPressed()) {
                                     driveSettings.fieldCentric = !driveSettings.fieldCentric;
                                     if (driveSettings.fieldCentric) r.drivetrain.fieldCentric();
                                     else r.drivetrain.robotCentric();

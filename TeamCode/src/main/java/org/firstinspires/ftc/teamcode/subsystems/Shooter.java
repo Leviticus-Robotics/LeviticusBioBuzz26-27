@@ -43,7 +43,7 @@ public class Shooter extends SwitchedStateMachine {
     private final Telemetry.Item stateTelemetry;
     private final Channel<Targets> targets = linkedSingleChannel();
     private final Mode idleMode;
-    private final Mode trackTargetsMode;
+    public final Mode trackTargetsMode;
     private long nextMotorUpdateNanos = System.nanoTime();
     private double currentVoltage;
     private double currentTargetVelocity;
