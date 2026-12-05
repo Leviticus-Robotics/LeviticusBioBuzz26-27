@@ -43,6 +43,7 @@ public class Auto {
 
     private static Telemetry.Item poseTelemetry;
     private static Telemetry.Item velocityTelemetry;
+    private static Pose parkPos = poseFactory.of(6.16, 118.36, 180);;
 
     public static MercurialFTC.RegisterableProgram auto(HiveTargetSide startSide) {
         return MercurialFTC.autonomous(ctx -> {
@@ -141,10 +142,11 @@ public class Auto {
                 waitUntil(() -> r.localizer.velocity().linSpeed() < 2),
                 waitFor.bind(seconds(2)),
                 r.drivetrain.followPathSync(() -> buildPath1(r.localizer.pose()), true),
-                shoot(r)
+                shoot(r),
+                r.drivetrain.followPathSync(() -> buildPark1(r.localizer.pose()), true)
+
         );
     }
-
     private static Builder<?> shoot(RobotMain r) {
         return sequence(
                 exec(r.shooter::trackTargets),
@@ -177,6 +179,12 @@ public class Auto {
                 Paths.line(path1point1, path1point2).constant(path1point1)
         );
     }
+    private static Path buildPark1(Pose currentPose) {
+        return Paths.path(
+                Paths.line(currentPose, parkPos).constant(parkPos)
+        );
+    }
+
 
     private static Path buildPath2(Pose currentPose) {
         return Paths.path(
