@@ -35,20 +35,20 @@ import dev.frozenmilk.dairy.mercurial.processes.Spawnable;
 
 @Config
 public class TeleOpManual2 {
-    public static final MercurialFTC.RegisterableProgram tele = teleOp(new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0)), HiveTargetSide.Right)
-            .withName("TeleOp Manual")
+    public static final MercurialFTC.RegisterableProgram tele2 = teleOp2(new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0)), HiveTargetSide.Right)
+            .withName("TeleOp Manual2")
             .withGroup("Competition");
     public static double fixedIntakePower = 1;
-    public static double fixedTransferPower = 0.5;
+    public static double fixedTransferPower = 1;
 
     public static double transferTargetVelocity = 2000;
     public static double shootingTolerance = 40;//ticks per second
     public static double turretToleranceRad = Math.toRadians(5);
     public static double turningSensitivityMultiplier = 1.0;
     public static double velocityIntervalOffset = 20;
+    public static boolean autoSwitchSides = true;
 
-
-    public static MercurialFTC.RegisterableProgram teleOp(Pose startPose, HiveTargetSide startSide) {
+    public static MercurialFTC.RegisterableProgram teleOp2(Pose startPose, HiveTargetSide startSide) {
 
         return MercurialFTC.teleop(ctx -> {
                     Telemetry.Item readyToStart = ctx.telemetry().addData(
@@ -69,6 +69,7 @@ public class TeleOpManual2 {
                     ctx.telemetry().addLine("-------------------------------");
 
                     RobotMain r = new RobotMain(ctx, startSide);
+                    r.shooter.setShooterOffset(-30);
                     Spawnable<?> shootingSpawnable = shoot(r).spawnable();
                     class ShootingFiberState {
                         Fiber<?> activeFiber;
@@ -115,7 +116,7 @@ public class TeleOpManual2 {
                                         interruptFiber(shootingFiber.activeFiber);
                                         shootingFiber.activeFiber = null;
                                         r.intake.runPowerTillDetection(fixedIntakePower);
-                                        r.transfer.runVelocityTillDetection(transferTargetVelocity);
+                                        r.transfer.runPowerTillDetection(fixedTransferPower);
                                         r.transferGate.setClosed();
                                     } else if(event.rightTriggerPassedOver(0.2)){//reverse intake
                                         interruptFiber(shootingFiber.activeFiber);
@@ -201,6 +202,18 @@ public class TeleOpManual2 {
                                             r.shooter.incremntShooterOffset(-velocityIntervalOffset);
                                         }
                                         return EventManager.EventHandled.ok();
+                            }
+                    );
+
+                    EventManager.Handler<GamepadD.Delta> shootingSideHandler =
+                            GamepadD.gamepad2Handler(event -> {
+                                        if(event.leftTriggerPassedOver(0.3)){
+                                            r.hiveSideHelper.setSide(HiveTargetSide.Left);
+                                        }
+                                        if(event.rightTriggerPassedOver(0.3)){
+                                            r.hiveSideHelper.setSide(HiveTargetSide.Right);
+                                        }
+                                        return EventManager.EventHandled.ok();
                                     }
                             );
 
@@ -246,17 +259,21 @@ public class TeleOpManual2 {
                     ctx.gamepadD().addHandler(resetPoseAllowedHandler);
                     ctx.gamepadD().addHandler(turretTrimhandler);
                     ctx.gamepadD().addHandler(shootingVelocityTrims);
-
-                    loop(
-                            sequence(
-                                ifThen(
-                                        ()-> r.localizer.pose().y() >= GAME_FIELD_LENGTH_INCH / 2.0,
-                                        exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Left)),
-                                        exec(()-> r.hiveSideHelper.setSide(HiveTargetSide.Right))
-                                ),
-                                waitFor.bind(seconds(0.10))
-                            )
-                    ).spawnable().spawnLink();
+                    if(!autoSwitchSides){
+                        ctx.gamepadD().addHandler(shootingSideHandler);
+                    }
+                    else {
+                        loop(
+                                sequence(
+                                        ifThen(
+                                                () -> r.localizer.pose().y() >= GAME_FIELD_LENGTH_INCH / 2.0,
+                                                exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Left)),
+                                                exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Right))
+                                        ),
+                                        waitFor.bind(seconds(0.20))
+                                )
+                        ).spawnable().spawnLink();
+                    }
 
 
 
@@ -318,18 +335,21 @@ public class TeleOpManual2 {
                 exec(r.transferGate::setOpen),
                 waitFor.bind(seconds(0.1)),
                 exec(() -> {
-                    r.transfer.fixedPower(1);
-                    r.intake.fixedPower(1);
+                    r.transfer.fixedPower(fixedTransferPower);
+                    r.intake.fixedPower(fixedIntakePower);
                 }),
                 race(
                         waitFor.bind(seconds(0.5)),
                         waitUntil(r.ballCounter::noBalls)
                 ),
+                waitFor.bind(seconds(0.2)),
                 exec(() -> {
                     r.transfer.off();
                     r.intake.off();
                     r.transferGate.setClosed();
                     r.shooter.fixedVelocity(none(), none());
+                    r.ctx.gamepad1().rumble(200);
+                    r.ctx.gamepad2().rumble(200);
                 })
         );
     }

@@ -64,7 +64,9 @@ public class RobotMain {
     public Telemetry.Item validShootPositionTelemetry;
     public Telemetry.Item pollDurationTelemetry;
     public Telemetry.Item averageFiberTimeTelemetry;
+    public Context ctx;
     public RobotMain(Context ctx, HiveTargetSide startSide){
+        this.ctx = ctx;
         drivetrain = new Drivetrain(ctx);
         voltageMonitor = new VoltageMonitor(ctx);
         localizer = Constants.createLocalizer(ctx.hardwareMap());
@@ -185,6 +187,8 @@ public class RobotMain {
             switch(numBalls){
                 case 4:
                     leds.setSolidColor(GobildaLightOutputs.ColorMode.Green);
+                    ctx.gamepad1().rumble(300);
+                    ctx.gamepad2().rumble(300);
                     break;
                 case 3:
                     leds.setSolidColor(GobildaLightOutputs.ColorMode.Orange);

@@ -54,10 +54,10 @@ import dev.frozenmilk.dairy.mercurial.processes.EventManager;
 @Config
 public class TeleOpManual1 {
     public static final MercurialFTC.RegisterableProgram tele = teleOp(new Pose(CENTER_TO_BACK_INCH, CENTER_TO_SIDE_INCH, Math.toRadians(0)), HiveTargetSide.Right)
-            .withName("TeleOp Manual")
+            .withName("TeleOp Manual1")
             .withGroup("Competition");
     public static double fixedIntakePower = 1;
-    public static double fixedTransferPower = 0.5;
+    public static double fixedTransferPower = 1;
 
     public static double transferTargetVelocity = 2000;
     public static double shootingTolerance = 40;//ticks per second
@@ -85,6 +85,7 @@ public class TeleOpManual1 {
                     ctx.telemetry().addLine("-------------------------------");
 
                     RobotMain r = new RobotMain(ctx, startSide);
+                    r.shooter.setShooterOffset(-30);
                     class AssitedShooting{
                         boolean waiting = false;
                         boolean feeding = false;
@@ -139,7 +140,7 @@ public class TeleOpManual1 {
                                             manualShootingSettings.waiting = false;
                                             manualShootingSettings.feeding = false;
                                             r.intake.runPowerTillDetection(fixedIntakePower);
-                                            r.transfer.runVelocityTillDetection(transferTargetVelocity);
+                                            r.transfer.runPowerTillDetection(fixedTransferPower);
                                             r.transferGate.setClosed();
                                         } else if(event.rightTriggerPassedOver(0.2)){//reverse intake
                                             assistedShootingSettings.waiting = false;
@@ -269,7 +270,7 @@ public class TeleOpManual1 {
                     ctx.gamepadD().addHandler(flowerMechHandler);
                     ctx.gamepadD().addHandler(resetPoseHandler);
                     ctx.gamepadD().addHandler(resetPoseAllowedHandler);
-                    ctx.gamepadD().addHandler(turretTrimhandler);
+//                    ctx.gamepadD().addHandler(turretTrimhandler);
 
                     loop(
                             sequence(
@@ -288,7 +289,7 @@ public class TeleOpManual1 {
                             sequence(
                                     exec(() -> {
                                         boolean shouldFollow = assistedShootingSettings.waiting
-                                                || r.ballCounter.totalBalls() > 1
+                                                || r.ballCounter.totalBalls() >= 1
                                                 || r.transferGate.openPosition;
                                         if (shouldFollow != assistedShootingSettings.followingShotTargets) {
                                             if (shouldFollow) r.shooter.trackTargets();

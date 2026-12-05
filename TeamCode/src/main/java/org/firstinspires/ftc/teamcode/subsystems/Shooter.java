@@ -24,7 +24,7 @@ import dev.frozenmilk.dairy.mercurial.processes.SwitchedStateMachine;
 /** Owns the flywheel motors and hood servo. Velocity targets are in ticks/sec. */
 @Config
 public class Shooter extends SwitchedStateMachine {
-    public static double[] pidCoefficients = {0.004, 0, 0};
+    public static double[] pidCoefficients = {0.006, 0, 0};
     public static double[] feedforwardCoefficients = {0.0325, 0.00037090, 0};
     public static boolean usePIDCoefficients = true;
     public static boolean useFeedforwardCoefficients = true;
@@ -47,7 +47,7 @@ public class Shooter extends SwitchedStateMachine {
     private long nextMotorUpdateNanos = System.nanoTime();
     private double currentVoltage;
     private double currentTargetVelocity;
-    boolean useInitVoltage = true;
+    boolean useInitVoltage = false;
     //use init voltage and not current voltage in controller
 
     public Shooter(Context ctx) {

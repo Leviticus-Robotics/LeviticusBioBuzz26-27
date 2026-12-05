@@ -12,6 +12,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.constants.Constants;
 import org.firstinspires.ftc.teamcode.game.HiveTargetSide;
 import org.firstinspires.ftc.teamcode.robot.RobotMain;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
@@ -29,25 +30,26 @@ public class Auto {
             .withGroup("Competition");
 
     public static double transferTargetVelocity = 2000;
-    public static double shootingTolerance = 50;//ticks per second
+    public static double shootingTolerance = 40;//ticks per second
     public static double turretToleranceRad = Math.toRadians(5);
 
     public static PoseFactory poseFactory = PoseFactory.degrees();
-    public static Pose startPose = poseFactory.of(38, 7, 180);
+    public static Pose startPose = poseFactory.of(47 - Constants.CENTER_TO_BACK_INCH , Constants.CENTER_TO_SIDE_INCH, 180);
 
-    public static Pose path1point1 = poseFactory.of(35, 90, 90);
-    public static Pose path1point2 = poseFactory.of(46.75, 118, 90);
+    public static Pose path1point1 = poseFactory.of(38, 90, 90);
+    public static Pose path1point2 = poseFactory.of(49.75, 120, 90);
 
-    public static Pose path2point1 = poseFactory.of(28, 95, 180);
-    public static Pose path2point2 = poseFactory.of(25, 46.75, 180);
+    public static Pose path2point1 = poseFactory.of(31, 95, 180);
+    public static Pose path2point2 = poseFactory.of(28, 48, 180);
 
     private static Telemetry.Item poseTelemetry;
     private static Telemetry.Item velocityTelemetry;
-    private static Pose parkPos = poseFactory.of(6.16, 118.36, 180);;
+    private static Pose parkPos = poseFactory.of(13, 118.36, 180);;
 
     public static MercurialFTC.RegisterableProgram auto(HiveTargetSide startSide) {
         return MercurialFTC.autonomous(ctx -> {
             RobotMain r = new RobotMain(ctx, startSide);
+            r.shooter.setShooterOffset(-30);
 
             poseTelemetry = ctx.telemetry().addData("Drivetrain/Pose", "unknown");
             velocityTelemetry = ctx.telemetry().addData("Drivetrain/Velocity", "unknown");
@@ -79,24 +81,39 @@ public class Auto {
             expression((scope, self) -> {
                 scope.run(await.<Object>expect().bind(() -> calibration));
 
-                return race(
-                        sequence(
-                            exec(() -> r.shooterSystem.lutStatic(r.hiveSideHelper.getSide())),
-                            pathing(r)
+                return sequence(
+                        race(
+                            sequence(
+                                exec(() -> r.shooterSystem.lutStatic(r.hiveSideHelper.getSide())),
+                                race(
+                                    pathing(r),
+                                    waitFor.bind(seconds(25))
+                                ),
+                                park(r)
+
+                            ),
+                            waitFor.bind(seconds(28))
                         ),
-                        waitFor.bind(seconds(29))
+                        exec(()-> {
+                            r.drivetrain.idle();
+                            r.shooter.idle();
+                            r.transfer.off();
+                            r.intake.off();
+                        })
                 );
+
             }).spawnable().spawnLink();
 
             ctx.dropToScheduler();
-            return TeleOpManual2.teleOp(r.localizer.pose(), r.hiveSideHelper.getSide());
+            return TeleOpManual2.teleOp2(r.localizer.pose(), r.hiveSideHelper.getSide());
         });
     }
 
     private static Builder<?> pathing(RobotMain r) {
         return sequence(
                 // Tip 1
-                shoot(r),
+                exec(()->  r.shooter.fixedVelocity(none(), none())),
+                firstShoot(r),
 
                 // Tip 2: Intake and shoot first volley
                 exec(() -> r.hiveSideHelper.setSide(HiveTargetSide.Left)),
@@ -105,7 +122,7 @@ public class Auto {
                 waitFor.bind(seconds(0.5)),
                 exec(() -> r.drivetrain.pid(new Pose(
                         0, startPose.y(), startPose.heading()
-                ), 0.5)),
+                ), 0.7)),
                 waitFor.bind(seconds(0.6)),
                 waitUntil(() -> r.localizer.velocity().linSpeed() < 2),
                 r.drivetrain.followPathSync(() -> buildPath1(r.localizer.pose()), true),
@@ -142,8 +159,8 @@ public class Auto {
                 waitUntil(() -> r.localizer.velocity().linSpeed() < 2),
                 waitFor.bind(seconds(2)),
                 r.drivetrain.followPathSync(() -> buildPath1(r.localizer.pose()), true),
-                shoot(r),
-                r.drivetrain.followPathSync(() -> buildPark1(r.localizer.pose()), true)
+                shoot(r)
+//                r.drivetrain.followPathSync(() -> buildPark1(r.localizer.pose()), true),
 
         );
     }
@@ -164,12 +181,50 @@ public class Auto {
                         waitFor.bind(seconds(0.5)),
                         waitUntil(r.ballCounter::noBalls)
                 ),
+                waitFor.bind(seconds(0.2)),
                 exec(() -> {
                     r.transfer.off();
                     r.intake.off();
                     r.transferGate.setClosed();
                     r.shooter.fixedVelocity(none(), none());
                 })
+        );
+    }
+
+    private static Builder<?> firstShoot(RobotMain r) {
+        return sequence(
+                exec(r.shooter::trackTargets),
+                waitFor.bind(seconds(2)),
+                race(
+                        waitUntil(() -> r.shooterSystem.isAtShootingTargetVelocity(shootingTolerance)),
+                        waitFor.bind(seconds(2))
+                ),
+                exec(r.transferGate::setOpen),
+                waitFor.bind(seconds(0.1)),
+                exec(() -> {
+                    r.transfer.fixedPower(1);
+                    r.intake.fixedPower(1);
+                }),
+                race(
+                        waitFor.bind(seconds(0.5)),
+                        waitUntil(r.ballCounter::noBalls)
+                ),
+                waitFor.bind(seconds(0.2)),
+                exec(() -> {
+                    r.transfer.off();
+                    r.intake.off();
+                    r.transferGate.setClosed();
+                    r.shooter.fixedVelocity(none(), none());
+                })
+        );
+    }
+
+    private static Builder<?> park(RobotMain r){
+        return sequence(
+                exec(()-> r.drivetrain.pid(parkPos, 0.5)),
+                waitFor.bind(seconds(0.5)),
+                waitUntil(() -> r.localizer.velocity().linSpeed() < 2),
+                exec(r.drivetrain::idle)
         );
     }
 
@@ -192,4 +247,6 @@ public class Auto {
                 Paths.line(path2point1, path2point2).constant(path2point1)
         );
     }
+
+
 }
